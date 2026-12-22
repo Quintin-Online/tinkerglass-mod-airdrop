@@ -1,0 +1,4 @@
+This mod (src/, test/, web/, mod.json, contract.json) contains no third-party code, fonts or assets.
+
+It is built against the tinkerglass mod SDK headers (tg_contract.h, tg_status.h), which are
+part of tinkerglass (AGPL-3.0-or-later; see NOTICE and LICENSE).

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://tinkerglass.org/contract/mod.schema.json",
+  "schema": 3,
+  "platforms": {
+    "zv902": "1.0.1600"
+  },
+  "sdk": "^1.1.0",
+  "id": "quintin_airdrop",
+  "name": "AirDrop",
+  "version": "0.2.0",
+  "summary": "Download the SD card's recordings over the Network mod's Wi-Fi, without taking the card out.",
+  "description": "Lists the recordings in the SD card's DCIM folder on a small web page that a PC or phone on the Network mod's Wi-Fi opens in a browser, behind a code shown on the goggles. How to use it is on the mod's page in the app. AirDrop only reads the card, and only finished recordings can be downloaded: while anything on the goggles is writing to the card (a recording), downloads are refused and running ones are stopped; they can be resumed afterwards. The link is plain HTTP: the code keeps other devices on the network out, but it is not encrypted.",
+  "authors": [
+    {
+      "name": "Quintin",
+      "github": "https://github.com/Quintin-Online"
+    }
+  ],
+  "license": "AGPL-3.0-or-later",
+  "links": {
+    "source": "https://github.com/Quintin-Online/tinkerglass-mod-airdrop",
+    "issues": "https://github.com/Quintin-Online/tinkerglass-mod-airdrop/issues"
+  },
+  "maturity": "beta",
+  "default": false,
+  "requires": {
+    "network": "^0.3.0"
+  },
+  "capabilities": [
+    "serves the SD card's DCIM folder read-only over HTTP on TCP port 47820 of the Network mod's address, behind a code shown on the goggles",
+    "reads which files every process has open (/proc/<pid>/fd and fdinfo), to refuse and stop downloads while one has a file on the card open for writing",
+    "runs as its own program; adds no code to the stock UI and changes no stock file"
+  ],
+  "build": {
+    "bins": {
+      "airdrop": {
+        "src": [
+          "src/*.c"
+        ]
+      }
+    }
+  },
+  "menu": [
+    {
+      "label": "AirDrop",
+      "subtitle": "Recordings over Wi-Fi (Network on first)",
+      "run": "airdrop",
+      "args": [
+        "toggle"
+      ],
+      "priority": 280,
+      "kind": "toggle",
+      "state": "quintin_airdrop/airdrop.state"
+    }
+  ],
+  "home": {
+    "order": 45,
+    "glyph": "devices",
+    "idle": "Off",
+    "hint": "Turn Network on, then switch AirDrop on",
+    "card": true,
+    "footer": "AirDrop",
+    "logs": [
+      {
+        "label": "AirDrop",
+        "file": "airdrop.log"
+      }
+    ]
+  },
+  "page": {
+    "status": true
+  },
+  "web": {
+    "panel": "web/Panel.svelte"
+  }
+}

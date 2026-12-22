@@ -1,0 +1,9 @@
+# 0.2.0
+
+- Beta: listing and downloading recordings work on Goggles 3.
+- The mod's page in the web app tells how to use it.
+- The goggles show the code in large type with the full `http://` address below it; Home used to cut the address off.
+
+# 0.1.0
+
+- First version: the SD card's recordings over the Network mod's link, read-only, behind a code; no downloads while the card is written.
