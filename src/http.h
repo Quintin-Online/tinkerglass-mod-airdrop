@@ -11,7 +11,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "tg_quintin_airdrop_contract.h"
+#include "tg_airdrop_contract.h"
 
 #define AIR_CODE_KEY "k"     /* the query parameter that carries the access code */
 

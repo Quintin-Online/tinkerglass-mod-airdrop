@@ -29,7 +29,7 @@
 #include "path.h"
 #include "serve.h"
 #include "tg_contract.h"
-#include "tg_quintin_airdrop_contract.h"
+#include "tg_airdrop_contract.h"
 #include "tg_status.h"
 
 static volatile sig_atomic_t g_stop;

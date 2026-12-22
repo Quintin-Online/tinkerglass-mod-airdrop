@@ -10,9 +10,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const network = JSON.parse(readFileSync(resolve(HERE, "../../../mods/network/contract.json"), "utf8"));
 const read = (name: string) => JSON.parse(readFileSync(resolve(HERE, "..", name), "utf8"));
 
-test("the manifest is a valid schema 3 mod with the documented ID form", () => {
+test("the manifest is a valid schema 3 mod with the ID airdrop", () => {
   const m = validateManifest(read("mod.json"));
-  assert.equal(m.id, "quintin_airdrop");          // docs/mods.md, mod.json: non-official mods are <owner>_<name>
+  assert.equal(m.id, "airdrop");
   assert.equal(m.name, "AirDrop");
   assert.equal(m.maturity, "beta");
   assert.deepEqual(m.platforms, { zv902: "1.0.1600" });
@@ -22,7 +22,7 @@ test("the manifest is a valid schema 3 mod with the documented ID form", () => {
 test("the changelog begins with the manifest's version, and the README states its maturity", () => {
   const m = read("mod.json");
   const text = (name: string) => readFileSync(resolve(HERE, "..", name), "utf8");
-  assert.equal(m.version, "0.2.0");
+  assert.equal(m.version, "0.2.1");
   assert.equal(text("CHANGELOG.md").split("\n")[0], "# " + m.version);
   assert.ok(text("README.md").includes("**Status: " + m.maturity + "."));
 });

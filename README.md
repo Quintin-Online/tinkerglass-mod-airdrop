@@ -1,4 +1,4 @@
-# AirDrop (`quintin_airdrop`)
+# AirDrop (`airdrop`)
 
 A [tinkerglass](https://github.com/tinkerglass-org/tinkerglass) mod for DJI Goggles 3: download the
 SD card's recordings over Wi-Fi, without taking the card out.
@@ -26,7 +26,7 @@ links on the page carry the code, so a link copied from it works in other tools 
   that folder and up to 3 folders below it. Hidden names (beginning with a dot) and symbolic links
   are neither listed nor served, and nothing outside that folder can be asked for.
 - It **writes** only in the run folder tinkerglass gives every mod (`TG_RUN_DIR`; for this mod
-  `/data/tinkerglass/run/quintin_airdrop/`), where the console looks for a mod's switch state, status and logs:
+  `/data/tinkerglass/run/airdrop/`), where the console looks for a mod's switch state, status and logs:
 
   | File | |
   |---|---|
@@ -72,7 +72,7 @@ Use a network you trust (the Network mod's hotspot with your own password, not i
 | | |
 |---|---|
 | Names a browser may ask for, links refused, byte ranges, the code, the page, the writer check, reading Network's state, the whole program over real sockets | host-tested (`test/`), also under ASan and UBSan |
-| Builds for the goggles with the platform's NDK toolchain | yes (`pnpm tg dev build --only=quintin_airdrop`) |
+| Builds for the goggles with the platform's NDK toolchain | yes (`pnpm tg dev build --only=airdrop`) |
 | On goggles (firmware 01.00.1600, 2.4 GHz hotspot), with 0.1.0: switching on, the code, the list, downloads to Chrome on a Mac | yes, 2026-12-22: 5 recordings, 3.0 GB in 7.5 minutes (6.7 MB/s together), sizes as listed |
 | That DJI's recorder shows up as a writer. If it writes through a view of the card that is a filesystem of its own (Android's sdcardfs or FUSE), the check would not see it | **not yet validated on hardware** |
 | Whether DJI's 30-second background recording keeps a file on the card open all the time (downloads would then stay paused while it is on) | **not known** |
@@ -88,7 +88,7 @@ tests import the platform's test helpers from there:
 git clone https://github.com/tinkerglass-org/tinkerglass
 git clone https://github.com/Quintin-Online/tinkerglass-mod-airdrop tinkerglass/mods-external/airdrop
 cd tinkerglass && pnpm install
-pnpm tg dev build --only=quintin_airdrop     # compile for the goggles; regenerates gen/ from contract.json
+pnpm tg dev build --only=airdrop     # compile for the goggles; regenerates gen/ from contract.json
 export NODE_OPTIONS="--import $PWD/node_modules/tsx/dist/loader.mjs"   # only where node cannot run TypeScript itself
 node --test mods-external/airdrop/test/*.test.ts            # host tests (Linux, a C compiler)
 TG_ASAN=1 node --test mods-external/airdrop/test/*.test.ts  # the same under ASan and UBSan

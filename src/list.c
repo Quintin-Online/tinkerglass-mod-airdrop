@@ -16,7 +16,7 @@
 #include "list.h"
 #include "page.h"
 #include "path.h"
-#include "tg_quintin_airdrop_contract.h"
+#include "tg_airdrop_contract.h"
 
 typedef struct {
     uint64_t size;

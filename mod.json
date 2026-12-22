@@ -5,9 +5,9 @@
     "zv902": "1.0.1600"
   },
   "sdk": "^1.1.0",
-  "id": "quintin_airdrop",
+  "id": "airdrop",
   "name": "AirDrop",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "summary": "Download the SD card's recordings over the Network mod's Wi-Fi, without taking the card out.",
   "description": "Lists the recordings in the SD card's DCIM folder on a small web page that a PC or phone on the Network mod's Wi-Fi opens in a browser, behind a code shown on the goggles. How to use it is on the mod's page in the app. AirDrop only reads the card, and only finished recordings can be downloaded: while anything on the goggles is writing to the card (a recording), downloads are refused and running ones are stopped; they can be resumed afterwards. The link is plain HTTP: the code keeps other devices on the network out, but it is not encrypted.",
   "authors": [
@@ -50,7 +50,7 @@
       ],
       "priority": 280,
       "kind": "toggle",
-      "state": "quintin_airdrop/airdrop.state"
+      "state": "airdrop/airdrop.state"
     }
   ],
   "home": {

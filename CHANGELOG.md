@@ -1,3 +1,7 @@
+# 0.2.1
+
+- The mod ID is `airdrop`, no longer prefixed with the owner. Nothing else changed.
+
 # 0.2.0
 
 - Beta: listing and downloading recordings work on Goggles 3.

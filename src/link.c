@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "link.h"
-#include "tg_quintin_airdrop_contract.h"
+#include "tg_airdrop_contract.h"
 #include "tg_status.h"
 
 /* the value of the line "key=..." in text; 0 if there is none or it does not fit */

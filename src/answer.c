@@ -10,7 +10,7 @@
 #include "list.h"
 #include "page.h"
 #include "path.h"
-#include "tg_quintin_airdrop_contract.h"
+#include "tg_airdrop_contract.h"
 
 static const char FORM[] =
     AIR_PAGE_HEAD "<p>Enter the code shown on the goggles (Mods, AirDrop).</p>"

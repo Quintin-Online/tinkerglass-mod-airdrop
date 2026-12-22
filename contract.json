@@ -1,5 +1,5 @@
 {
-  "$comment": "Values only AirDrop uses (docs/mods.md, A mod's own contract). tg dev build generates gen/tg_quintin_airdrop_contract.h from this file.",
+  "$comment": "Values only AirDrop uses (docs/mods.md, A mod's own contract). tg dev build generates gen/tg_airdrop_contract.h from this file.",
   "airdrop": {
     "$state_file": "the switch's state file in the run directory (mod.json menu[0].state)",
     "state_file": "airdrop.state",

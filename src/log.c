@@ -8,7 +8,7 @@
 #include <unistd.h>
 
 #include "log.h"
-#include "tg_quintin_airdrop_contract.h"
+#include "tg_airdrop_contract.h"
 
 static const char *g_folder;
 static int g_log = -1;

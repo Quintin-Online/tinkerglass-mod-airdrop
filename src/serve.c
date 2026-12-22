@@ -18,7 +18,7 @@
 #include "link.h"
 #include "path.h"
 #include "serve.h"
-#include "tg_quintin_airdrop_contract.h"
+#include "tg_airdrop_contract.h"
 
 typedef struct {
     int fd;                          /* -1: a free place */
