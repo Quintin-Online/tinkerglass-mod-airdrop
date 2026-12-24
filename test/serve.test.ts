@@ -157,6 +157,51 @@ test("switched on, the status shows the address and a code, and the state file n
   assert.ok(!r.log().includes(r.code.replace("-", "")) && !r.log().includes(r.code), "the code is not written to the log");
 });
 
+/** The tree with settings, as tinkerglass writes them. */
+async function configured(text: string): Promise<Rig> {
+  const r = await rig({ files: { "100MEDIA/DJI_0001.MP4": Buffer.from("hello") } });
+  r.env.TG_CONFIG_FILE = join(r.root, "airdrop.conf");
+  writeFileSync(r.env.TG_CONFIG_FILE, text);
+  return r;
+}
+
+test("an own passphrase is what opens the page; neither the status nor the log tells it", async () => {
+  const r = await configured("passphrase=Tiny whoop-2026\n");
+  r.child = spawn(BIN, ["run"], { env: r.env, stdio: "ignore" });
+  r.exit = new Promise((done) => r.child!.on("exit", (code) => done(code)));
+  await until("serving", () => r.status().tone === "green");
+  assert.equal(r.status().value, "Your passphrase");
+  assert.equal(r.status().tag, "");
+  assert.equal(r.status().detail, `http://127.0.0.1:${r.port}`);
+  const page = await http(r, "/?k=tiny+Whoop+2026");
+  assert.equal(page.status, 200);
+  const href = page.body.toString().match(/<a href="([^"]*)" download>/)![1];
+  assert.equal(href, "/f/100MEDIA/DJI_0001.MP4?k=TINYWHOOP2026");
+  assert.equal((await http(r, href)).status, 200);
+  assert.equal((await http(r, "/?k=tinywhoop2025")).status, 403);
+  assert.doesNotMatch(readFileSync(join(r.run, "status"), "utf8") + r.log(), /whoop/i);
+});
+
+test("with an empty passphrase, or settings that cannot be read, there is a new code as without one", async () => {
+  await start(await configured("passphrase=\n"));
+  const r = await configured("");
+  rmSync(r.env.TG_CONFIG_FILE!);
+  mkdirSync(r.env.TG_CONFIG_FILE!);
+  await start(r);
+  assert.match(r.log(), /cannot read the settings/);
+});
+
+test("a passphrase that cannot be used is said so, and nothing is served with a weaker one", async () => {
+  for (const bad of ["short", "tiny whoop!", "a".repeat(C.passphrase_max + 1)]) {
+    const r = await configured(`passphrase=${bad}\n`);
+    assert.equal(spawnSync(BIN, ["toggle"], { env: r.env, timeout: 3000 }).status, 1, bad);
+    assert.equal(r.status().tone, "red");
+    assert.equal(r.status().value, "Passphrase not usable");
+    assert.match(r.status().detail, new RegExp(`${C.passphrase_min} to ${C.passphrase_max} letters and digits`));
+    assert.ok(!r.log().includes(bad), "the log does not tell it");
+  }
+});
+
 test("without the code, or with a wrong one, there is a form to enter it and nothing else", async () => {
   const r = await start(await rig({ files: { "100MEDIA/secret-name.MP4": Buffer.from("x") } }));
   for (const target of ["/", "/?k=AAAA-AAAA", "/f/100MEDIA/secret-name.MP4", "/f/100MEDIA/secret-name.MP4?k=WRONGONE", "/anything"]) {

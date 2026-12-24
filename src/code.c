@@ -21,15 +21,34 @@ int air_code_new(int fd, char *out, size_t n, size_t len) {
     return 0;
 }
 
+/* a typed letter as it counts: a capital, or 0 for a hyphen or a space */
+static int plain(char typed) {
+    const unsigned char c = (unsigned char)typed;
+    if (c == '-' || c == ' ') return 0;
+    return c >= 'a' && c <= 'z' ? c - ('a' - 'A') : c;
+}
+
+int air_code_own(const char *text, char *out, size_t n, size_t min) {
+    size_t len = 0;
+    for (; *text; text++) {
+        const int c = plain(*text);
+        if (!c) continue;
+        if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) || len + 1 >= n) return -1;
+        out[len++] = (char)c;
+    }
+    if (len < min) return -1;
+    out[len] = 0;
+    return 0;
+}
+
 int air_code_matches(const char *code, const char *typed) {
     const size_t len = strlen(code);
     size_t i = 0;
     unsigned diff = len == 0;
     for (const char *p = typed; *p; p++) {       /* every typed letter is looked at, right or wrong */
-        unsigned c = (unsigned char)*p;
-        if (c == '-' || c == ' ' || c == '+') continue;
-        if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
-        diff |= i < len ? c ^ (unsigned char)code[i] : 1;
+        const int c = *p == '+' ? 0 : plain(*p);
+        if (!c) continue;
+        diff |= i < len ? (unsigned)c ^ (unsigned char)code[i] : 1;
         i++;
     }
     return !diff && i == len;

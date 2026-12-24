@@ -61,3 +61,14 @@ test("the code is shown in groups of four", () => {
   assert.equal(show("ABCDEF"), "ABCD-EF");
   assert.equal(show("ABCDEFGH", 6), "ABCD-");       // cut to the buffer, still terminated
 });
+
+test("an own passphrase is a code of its letters and digits, whatever its letter case, hyphens and spaces", () => {
+  const own = (text: string, cap = 41, min = 8) => ask(bin, ["code_own", text, String(cap), String(min)])[0];
+  assert.equal(own("Tiny whoop-2026"), "ok TINYWHOOP2026");
+  assert.equal(own("ioIO0011"), "ok IOIO0011");
+  assert.ok(matches("TINYWHOOP2026", "tiny Whoop 2026"));
+  assert.equal(own("a b-c d-e f g"), "refused", "seven letters");
+  assert.equal(own("a".repeat(40)), "ok " + "A".repeat(40));
+  assert.equal(own("a".repeat(41)), "refused", "more than fits");
+  for (const bad of ["tinywhoop!", "tiny+whoop", "tiny_whoop", "tinywhööp", "tiny&whoop", ""]) assert.equal(own(bad), "refused", bad);
+});

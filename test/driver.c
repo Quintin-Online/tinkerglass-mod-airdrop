@@ -9,6 +9,7 @@
 
 #include "../src/busy.h"
 #include "../src/code.h"
+#include "../src/config.h"
 #include "../src/http.h"
 #include "../src/link.h"
 #include "../src/list.h"
@@ -68,6 +69,16 @@ int main(void) {
             if (fd >= 0) close(fd);
             if (rc < 0) puts("failed");
             else printf("ok %s\n", out);
+        } else if (n == 4 && !strcmp(f[0], "code_own")) {
+            /* f[1]: the passphrase; f[2]: the buffer size; f[3]: the least length */
+            char out[64];
+            size_t cap = (size_t)atoi(f[2]);
+            if (air_code_own(f[1], out, cap < sizeof out ? cap : sizeof out, (size_t)atoi(f[3])) < 0) puts("refused");
+            else printf("ok %s\n", out);
+        } else if (n == 3 && !strcmp(f[0], "config")) {
+            char out[32];
+            int rc = air_config_value(f[1], f[2], out, sizeof out);
+            printf("%d %s\n", rc, out);
         } else if (n == 3 && !strcmp(f[0], "code_matches")) {
             printf("%d\n", air_code_matches(f[1], f[2]));
         } else if (n == 3 && !strcmp(f[0], "code_show")) {

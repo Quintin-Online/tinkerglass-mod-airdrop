@@ -10,6 +10,8 @@ SD card's recordings over Wi-Fi, without taking the card out.
 
 The steps are on the mod's page in the tinkerglass web app ([web/Panel.svelte](web/Panel.svelte)).
 
+Works with Network 0.3.0 and later (before 1.0.0), including 0.4.0. Version 0.2.1 accepted only Network 0.3.x.
+
 AirDrop also switches itself off, and stays off, when the Network link goes down or changes address,
 or the card is taken out.
 
@@ -53,15 +55,26 @@ open files of every process (`/proc/<pid>/fd` and `fdinfo`), and counts a file a
 it is on the card's filesystem. A process whose open files cannot be read, or an open file on the
 card whose access mode cannot be read, counts as writing.
 
-### The code, and what it does not protect against
+### The code or passphrase, and what it does not protect against
 
 The code is made new at every start (8 letters, about 10^12 possibilities) and shown only on the
-goggles; it is not written to the log. Without it a browser gets a form and nothing else, not even
-file names. No cookie is set: the page's links carry the code.
+goggles; it is not written to the log.
 
-- The link is **plain HTTP, not encrypted**. The code keeps other devices on the network from
-  listing or downloading; it does not stop someone who can read the network's traffic from seeing
-  the code and the recordings.
+You can set your own passphrase instead, on the mod's page in the web app: 8 to 40 letters and digits;
+capitals, spaces and hyphens do not count. AirDrop uses it from the next time it is switched on. The
+goggles then show "Your passphrase" and not the passphrase itself. The page does not save one that cannot be
+used; if AirDrop finds one all the same, the goggles say so and it does not start. Empty the field to get a new
+code each time again.
+
+Without the code or passphrase a browser gets a form and nothing else, not even file names. No cookie is
+set: the page's links carry it.
+
+- The link is **plain HTTP, not encrypted**. The code or passphrase keeps other devices on the network
+  from listing or downloading; it does not stop someone who can read the network's traffic from seeing
+  it and the recordings.
+- Wrong tries are not limited: a passphrase that is easy to guess can be found by trying.
+- tinkerglass keeps the passphrase as plain text in the mod's settings file, which every program on the
+  goggles can read.
 - A device on the network needs no code to occupy the places for browsers, and so to keep others
   from being served for as long as it keeps connecting.
 
@@ -71,9 +84,11 @@ Use a network you trust (the Network mod's hotspot with your own password, not i
 
 | | |
 |---|---|
-| Names a browser may ask for, links refused, byte ranges, the code, the page, the writer check, reading Network's state, the whole program over real sockets | host-tested (`test/`), also under ASan and UBSan |
+| Names a browser may ask for, links refused, byte ranges, the code and passphrase, the page, the writer check, reading Network's state, the whole program over real sockets | host-tested (`test/`), also under ASan and UBSan |
 | Builds for the goggles with the platform's NDK toolchain | yes (`pnpm tg dev build --only=airdrop`) |
 | On goggles (firmware 01.00.1600, 2.4 GHz hotspot), with 0.1.0: switching on, the code, the list, downloads to Chrome on a Mac | yes, 2026-12-22: 5 recordings, 3.0 GB in 7.5 minutes (6.7 MB/s together), sizes as listed |
+| On goggles (firmware 01.00.1600, Network's hotspot), with 0.3.0: setting your own passphrase on the mod's page, opening the page of recordings with it, a new code again once the field is empty, the light look, a download to Chrome on a Mac | yes, 2026-12-24: 1 recording, 683.8 MB in 1 min 54 s (6.0 MB/s), identical to an earlier download of it |
+| With 0.3.0: the goggles' message about a passphrase that cannot be used, the dark look | host-tested; **not yet validated on hardware** |
 | That DJI's recorder shows up as a writer. If it writes through a view of the card that is a filesystem of its own (Android's sdcardfs or FUSE), the check would not see it | **not yet validated on hardware** |
 | Whether DJI's 30-second background recording keeps a file on the card open all the time (downloads would then stay paused while it is on) | **not known** |
 | That a download faster than the card can be read still lets the every-second look happen on time | host-tested with a slowed card; **not yet validated on hardware** |
@@ -103,10 +118,12 @@ TG_ASAN=1 node --test mods-external/airdrop/test/*.test.ts  # the same under ASa
 | `src/http.c` | one request, one byte range |
 | `src/path.c` | the card's folder, which names are served, and from a requested name to an open file |
 | `src/list.c` | the page of recordings |
-| `src/code.c` | the access code |
+| `src/code.c` | the access code or passphrase |
+| `src/config.c` | reads the mod's settings |
 | `src/busy.c` | whether anything writes to the card |
 | `src/link.c` | whether Network's link is up, and its address |
-| `web/Panel.svelte` | the instructions on the mod's page in the web app |
+| `web/Panel.svelte` | the mod's page in the web app: the passphrase and the instructions |
+| `web/passphrase.ts` | checks, saves and reads the passphrase for that page |
 | `src/page.h` | what the pages and answers share |
 | `contract.json` | the mod's own values (port, paths, limits); `gen/` is generated from it |
 
