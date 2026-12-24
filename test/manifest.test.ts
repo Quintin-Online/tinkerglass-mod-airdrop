@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { satisfies } from "semver";
 import { validateManifest } from "../../../host/core/src/mod/manifest.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -22,7 +23,7 @@ test("the manifest is a valid schema 3 mod with the ID airdrop", () => {
 test("the changelog begins with the manifest's version, and the README states its maturity", () => {
   const m = read("mod.json");
   const text = (name: string) => readFileSync(resolve(HERE, "..", name), "utf8");
-  assert.equal(m.version, "0.2.1");
+  assert.equal(m.version, "0.3.0");
   assert.equal(text("CHANGELOG.md").split("\n")[0], "# " + m.version);
   assert.ok(text("README.md").includes("**Status: " + m.maturity + "."));
 });
@@ -54,11 +55,23 @@ test("the status card is on Home and on the mod's page, where the address and co
   assert.deepEqual(m.home.logs, [{ label: "AirDrop", file: read("contract.json").airdrop.log_file }]);
 });
 
+test("the passphrase is an optional password setting whose help tells what it takes", () => {
+  const c = read("contract.json").airdrop;
+  const field = read("mod.json").config?.[c.passphrase_key];
+  assert.ok(field, "there is the setting");
+  assert.deepEqual([field.type, field.secret, field.default], ["string", true, ""]);
+  assert.ok(field.help.includes(`${c.passphrase_min} to ${c.passphrase_max} letters and digits`));
+});
+
+test("it can be installed with the versions of Network there are, and its next ones before 1.0.0", () => {
+  for (const v of ["0.3.0", "0.4.0", "0.5.0"]) assert.ok(satisfies(v, read("mod.json").requires.network), v);
+});
+
 test("the numbers the README and the manifest tell the user are the contract's", () => {
   const c = read("contract.json").airdrop;
   const readme = readFileSync(resolve(HERE, "../README.md"), "utf8");
   for (const fact of [`:${c.port}`, `port (${c.port})`, `${c.max_clients} browsers`, `${c.idle_ms / 1000} s`, `${c.levels} folders`,
-                      `${c.code_len} letters`, `${c.log_max / 2048} KiB`, c.card, c.folder, c.state_file, c.lock_file, c.log_file, c.log_kept_file])
+                      `${c.code_len} letters`, `${c.passphrase_min} to ${c.passphrase_max} letters and digits`, `${c.log_max / 2048} KiB`, c.card, c.folder, c.state_file, c.lock_file, c.log_file, c.log_kept_file])
     assert.ok(readme.includes(String(fact)), `README: ${fact}`);
   assert.ok(read("mod.json").capabilities.some((line: string) => line.includes(`port ${c.port}`)), "the capabilities name the port");
   assert.ok(read("mod.json").capabilities.some((line: string) => line.includes("/proc")), "and that it looks at other processes' open files");

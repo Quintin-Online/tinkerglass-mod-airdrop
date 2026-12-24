@@ -13,7 +13,7 @@
 #include "tg_airdrop_contract.h"
 
 static const char FORM[] =
-    AIR_PAGE_HEAD "<p>Enter the code shown on the goggles (Mods, AirDrop).</p>"
+    AIR_PAGE_HEAD "<p>Enter the code shown on the goggles (Mods, AirDrop), or your own passphrase if you set one.</p>"
     "<form method=\"get\" action=\"/\"><input name=\"" AIR_CODE_KEY "\" autocomplete=\"off\" autocapitalize=\"characters\" "
     "required autofocus aria-label=\"Code\"> <button>Open</button></form>" AIR_PAGE_END;
 

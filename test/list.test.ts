@@ -1,7 +1,7 @@
 // list.c: the page of recordings a browser gets.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { linuxC } from "../../../host/testing.ts";
 import { tmpDir } from "../../../host/leftovers.ts";
@@ -117,4 +117,16 @@ test("a folder that cannot be read gives no page", () => {
   file(d, "100MEDIA/a.MP4");
   for (const broken of [d, join(d, "100MEDIA")])
     assert.equal(page(d, false, 2000, { FAULT_READDIR: broken }), "failed", "a list that breaks off is not an empty card");
+});
+
+test("the page's colours are those of tinkerglass's web app, light and dark", () => {
+  const css = readFileSync(new URL("../../../host/web/src/app.css", import.meta.url), "utf8");
+  const tokens = (text: string) => [...text.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6})/g)].map((m) => m[1] + m[2]);
+  const [light, dark] = css.split("@media (prefers-color-scheme: dark)");
+  const [ours, oursDark] = page(folder()).split("@media(prefers-color-scheme:dark)");
+  assert.ok(oursDark, "the page has a dark scheme");
+  for (const [mine, theirs] of [[ours, light], [oursDark, dark]]) {
+    assert.ok(tokens(mine).length >= 8);
+    for (const t of tokens(mine)) assert.ok(tokens(theirs).includes(t), t);
+  }
 });

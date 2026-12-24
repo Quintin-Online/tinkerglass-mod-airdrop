@@ -1,3 +1,9 @@
+# 0.3.0
+
+- The page of recordings has the look of the tinkerglass web app, light and dark.
+- You can set your own passphrase in the web app. Without one there is a new code each time, as before.
+- Works with Network 0.3.0 and later, including 0.4.0. Version 0.2.1 accepted only Network 0.3.x.
+
 # 0.2.1
 
 - The mod ID is `airdrop`, no longer prefixed with the owner. Nothing else changed.

@@ -7,9 +7,9 @@
   "sdk": "^1.1.0",
   "id": "airdrop",
   "name": "AirDrop",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "summary": "Download the SD card's recordings over the Network mod's Wi-Fi, without taking the card out.",
-  "description": "Lists the recordings in the SD card's DCIM folder on a small web page that a PC or phone on the Network mod's Wi-Fi opens in a browser, behind a code shown on the goggles. How to use it is on the mod's page in the app. AirDrop only reads the card, and only finished recordings can be downloaded: while anything on the goggles is writing to the card (a recording), downloads are refused and running ones are stopped; they can be resumed afterwards. The link is plain HTTP: the code keeps other devices on the network out, but it is not encrypted.",
+  "description": "Lists the recordings in the SD card's DCIM folder on a small web page that a PC or phone on the Network mod's Wi-Fi opens in a browser, behind a code shown on the goggles or your own passphrase. How to use it is on the mod's page in the app. AirDrop only reads the card, and only finished recordings can be downloaded: while anything on the goggles is writing to the card (a recording), downloads are refused and running ones are stopped; they can be resumed afterwards. The link is plain HTTP: the code or passphrase keeps other devices on the network out, but it is not encrypted.",
   "authors": [
     {
       "name": "Quintin",
@@ -24,10 +24,20 @@
   "maturity": "beta",
   "default": false,
   "requires": {
-    "network": "^0.3.0"
+    "network": ">=0.3.0 <1.0.0"
+  },
+  "config": {
+    "passphrase": {
+      "type": "string",
+      "label": "Your own passphrase",
+      "default": "",
+      "live": true,
+      "secret": true,
+      "help": "You type this in the browser to open your recordings. Leave it empty and AirDrop makes a new code each time, shown on the goggles. 8 to 40 letters and digits; capitals, spaces and hyphens make no difference. A change counts from the next time you switch AirDrop on."
+    }
   },
   "capabilities": [
-    "serves the SD card's DCIM folder read-only over HTTP on TCP port 47820 of the Network mod's address, behind a code shown on the goggles",
+    "serves the SD card's DCIM folder read-only over HTTP on TCP port 47820 of the Network mod's address, behind a code shown on the goggles or your own passphrase",
     "reads which files every process has open (/proc/<pid>/fd and fdinfo), to refuse and stop downloads while one has a file on the card open for writing",
     "runs as its own program; adds no code to the stock UI and changes no stock file"
   ],

@@ -24,6 +24,7 @@
 #include <unistd.h>
 
 #include "code.h"
+#include "config.h"
 #include "link.h"
 #include "log.h"
 #include "path.h"
@@ -34,7 +35,8 @@
 
 static volatile sig_atomic_t g_stop;
 static const char *g_run;                 /* the run folder tinkerglass gives the mod (TG_RUN_DIR) */
-static char g_addr[32], g_code[TG_AIRDROP_CODE_LEN + 1];
+static char g_addr[32], g_code[TG_AIRDROP_PASSPHRASE_MAX + 1];
+static int g_own;                         /* g_code is the user's own passphrase */
 static int g_port = TG_AIRDROP_PORT;
 
 /* Host tests point the program at a fake goggles tree; on the goggles the contract's values hold. */
@@ -78,12 +80,14 @@ static void status(int self, const char *tone, const char *value, const char *de
     if (tg_status_store(p, b) < 0) air_log("cannot write %s: %s", p, strerror(errno));
 }
 
-/* The code in large type and the address below it: the other way round Home's narrow card cuts the port off */
+/* The code in large type and the address below it: the other way round Home's narrow card cuts the port
+ * off. An own passphrase is not told: the goggles' picture can be seen by others. */
 static void serving(int paused) {
-    char shown[AIR_CODE_SHOWN(TG_AIRDROP_CODE_LEN)], address[64];
-    air_code_show(g_code, shown, sizeof shown);
+    char code[AIR_CODE_SHOWN(TG_AIRDROP_CODE_LEN)], address[64];
+    air_code_show(g_code, code, sizeof code);
+    const char *shown = g_own ? "Your passphrase" : code;
     snprintf(address, sizeof address, "http://%s:%d", g_addr, g_port);
-    status(1, paused ? "amber" : "green", shown, paused ? "Recording: downloads paused" : address, paused ? "Paused" : "On", "CODE");
+    status(1, paused ? "amber" : "green", shown, paused ? "Recording: downloads paused" : address, paused ? "Paused" : "On", g_own ? "" : "CODE");
 }
 
 static void remove_files(void) {
@@ -135,6 +139,27 @@ static int lock_run(void) {
     return 0;
 }
 
+/* a new code. 0, or -1 with the reason on the page */
+static int new_code(void) {
+    const int rnd = open(TG_AIRDROP_RANDOM, O_RDONLY | O_CLOEXEC);
+    const int coded = air_code_new(rnd, g_code, sizeof g_code, TG_AIRDROP_CODE_LEN);
+    if (rnd >= 0) close(rnd);
+    return coded < 0 ? refuse("Could not start", "No random numbers for the code") : 0;
+}
+
+/* the user's own passphrase, or a new code when none is set. 0, or -1 with the reason on the page */
+static int choose_code(void) {
+    char own[128] = "", why[64];
+    const char *settings = getenv("TG_CONFIG_FILE");
+    if (settings && air_config_value(settings, TG_AIRDROP_PASSPHRASE_KEY, own, sizeof own) < 0)
+        air_log("cannot read the settings: a new code instead of an own passphrase");
+    g_own = own[0] != 0;
+    if (!g_own) return new_code();
+    if (air_code_own(own, g_code, sizeof g_code, TG_AIRDROP_PASSPHRASE_MIN) == 0) return 0;
+    snprintf(why, sizeof why, "It takes %d to %d letters and digits", TG_AIRDROP_PASSPHRASE_MIN, TG_AIRDROP_PASSPHRASE_MAX);
+    return refuse("Passphrase not usable", why);
+}
+
 /* checks the link and the card, makes the code and listens: the listener, or -1 with the reason on the page */
 static int prepare(const places *at) {
     char why[128];
@@ -143,10 +168,7 @@ static int prepare(const places *at) {
     const int card = air_path_folder(at->folder);
     if (card < 0) return refuse("No SD card", "Insert a card that holds recordings");
     close(card);
-    const int rnd = open(TG_AIRDROP_RANDOM, O_RDONLY | O_CLOEXEC);
-    const int coded = air_code_new(rnd, g_code, sizeof g_code, TG_AIRDROP_CODE_LEN);
-    if (rnd >= 0) close(rnd);
-    if (coded < 0) return refuse("Could not start", "No random numbers for the code");
+    if (choose_code() < 0) return -1;
     const int listener = air_serve_listen(g_addr, g_port);
     if (listener < 0) {
         snprintf(why, sizeof why, "Cannot listen on port %d: %s", g_port, strerror(errno));
