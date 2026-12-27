@@ -9,13 +9,13 @@ import { compile } from "svelte/compiler";
 import { render } from "svelte/server";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const read = (name: string) => JSON.parse(readFileSync(resolve(HERE, "..", name), "utf8"));
+const read = (name: string) => JSON.parse(readFileSync(resolve(HERE, "../..", name), "utf8"));
 const C = read("contract.json").airdrop;
 
 /** The panel as the app first shows it. */
 async function panelHtml(): Promise<string> {
   const { outputFiles } = await build({
-    entryPoints: [resolve(HERE, "..", read("mod.json").web.panel)], bundle: true, write: false, format: "esm", platform: "node",
+    entryPoints: [resolve(HERE, "../..", read("mod.json").web.panel)], bundle: true, write: false, format: "esm", platform: "node",
     plugins: [{ name: "svelte", setup: (b) => {
       b.onLoad({ filter: /\.svelte$/ }, ({ path }) =>
         ({ contents: compile(readFileSync(path, "utf8"), { generate: "server", filename: path }).js.code, loader: "js" }));

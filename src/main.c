@@ -23,12 +23,12 @@
 #include <sys/file.h>
 #include <unistd.h>
 
-#include "code.h"
-#include "config.h"
-#include "link.h"
+#include "setup/code.h"
+#include "setup/config.h"
+#include "server/link.h"
 #include "log.h"
-#include "path.h"
-#include "serve.h"
+#include "card/path.h"
+#include "server/serve.h"
 #include "tg_contract.h"
 #include "tg_airdrop_contract.h"
 #include "tg_status.h"

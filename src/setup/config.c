@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "config.h"
+#include "setup/config.h"
 #include "lines.h"
 
 int air_config_value(const char *path, const char *key, char *out, size_t n) {

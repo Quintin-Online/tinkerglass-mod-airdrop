@@ -13,11 +13,11 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "answer.h"
-#include "busy.h"
-#include "link.h"
-#include "path.h"
-#include "serve.h"
+#include "server/answer.h"
+#include "card/busy.h"
+#include "server/link.h"
+#include "card/path.h"
+#include "server/serve.h"
 #include "tg_airdrop_contract.h"
 
 typedef struct {

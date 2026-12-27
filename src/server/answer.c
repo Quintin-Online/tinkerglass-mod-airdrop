@@ -5,11 +5,11 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "answer.h"
-#include "code.h"
-#include "list.h"
-#include "page.h"
-#include "path.h"
+#include "server/answer.h"
+#include "setup/code.h"
+#include "page/list.h"
+#include "page/page.h"
+#include "card/path.h"
 #include "tg_airdrop_contract.h"
 
 static const char FORM[] =

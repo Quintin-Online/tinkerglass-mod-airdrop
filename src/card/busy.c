@@ -9,7 +9,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "busy.h"
+#include "card/busy.h"
 
 static int all_digits(const char *s) {
     if (!*s) return 0;

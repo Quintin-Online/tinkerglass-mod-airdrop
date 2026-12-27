@@ -1,9 +1,9 @@
 // http.c: reading one request, and working out which bytes a Range header asks for.
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
-import { linuxC } from "../../../host/testing.ts";
-import { tmpDir } from "../../../host/leftovers.ts";
-import { ask, buildDriver } from "./unit.ts";
+import { linuxC } from "../../../../host/testing.ts";
+import { tmpDir } from "../../../../host/leftovers.ts";
+import { ask, buildDriver } from "../support/unit.ts";
 
 const { after, before, test } = linuxC;
 const TMP = tmpDir("airdrop-http-");

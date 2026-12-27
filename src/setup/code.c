@@ -3,7 +3,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "code.h"
+#include "setup/code.h"
 
 /* 32 letters: a random byte's low five bits pick one, each equally often */
 static const char LETTERS[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

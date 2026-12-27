@@ -1,11 +1,11 @@
 // web/passphrase.ts: the passphrase typed on the mod's page in the web app.
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
-import { linuxC } from "../../../host/testing.ts";
-import { tmpDir } from "../../../host/leftovers.ts";
-import contract from "../contract.json" with { type: "json" };
-import { load, refusal, save } from "../web/passphrase.ts";
-import { ask, buildDriver } from "./unit.ts";
+import { linuxC } from "../../../../host/testing.ts";
+import { tmpDir } from "../../../../host/leftovers.ts";
+import contract from "../../contract.json" with { type: "json" };
+import { load, refusal, save } from "../../web/passphrase.ts";
+import { ask, buildDriver } from "../support/unit.ts";
 
 const { after, before, test } = linuxC;
 const { passphrase_key: KEY, passphrase_min: MIN, passphrase_max: MAX } = contract.airdrop;

@@ -7,13 +7,13 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "../src/busy.h"
-#include "../src/code.h"
-#include "../src/config.h"
-#include "../src/http.h"
-#include "../src/link.h"
-#include "../src/list.h"
-#include "../src/path.h"
+#include "card/busy.h"
+#include "setup/code.h"
+#include "setup/config.h"
+#include "server/http.h"
+#include "server/link.h"
+#include "page/list.h"
+#include "card/path.h"
 
 static int split(char *line, char **f, int max) {
     int n = 0;

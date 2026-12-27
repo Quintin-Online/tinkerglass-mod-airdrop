@@ -105,26 +105,26 @@ git clone https://github.com/Quintin-Online/tinkerglass-mod-airdrop tinkerglass/
 cd tinkerglass && pnpm install
 pnpm tg dev build --only=airdrop     # compile for the goggles; regenerates gen/ from contract.json
 export NODE_OPTIONS="--import $PWD/node_modules/tsx/dist/loader.mjs"   # only where node cannot run TypeScript itself
-node --test mods-external/airdrop/test/*.test.ts            # host tests (Linux, a C compiler)
-TG_ASAN=1 node --test mods-external/airdrop/test/*.test.ts  # the same under ASan and UBSan
+node --test "mods-external/airdrop/test/**/*.test.ts"            # host tests (Linux, a C compiler)
+TG_ASAN=1 node --test "mods-external/airdrop/test/**/*.test.ts"  # the same under ASan and UBSan
 ```
 
 | Source | |
 |---|---|
 | `src/main.c` | the switch: start, stop, state file, status |
 | `src/log.c` | the log and its rotation |
-| `src/serve.c` | the server: clients, sending, the periodic look at link, card and writers |
-| `src/answer.c` | what a request gets: the code form, the page, a download or a refusal |
-| `src/http.c` | one request, one byte range |
-| `src/path.c` | the card's folder, which names are served, and from a requested name to an open file |
-| `src/list.c` | the page of recordings |
-| `src/code.c` | the access code or passphrase |
-| `src/config.c` | reads the mod's settings |
-| `src/busy.c` | whether anything writes to the card |
-| `src/link.c` | whether Network's link is up, and its address |
+| `src/server/serve.c` | the server: clients, sending, the periodic look at link, card and writers |
+| `src/server/answer.c` | what a request gets: the code form, the page, a download or a refusal |
+| `src/server/http.c` | one request, one byte range |
+| `src/card/path.c` | the card's folder, which names are served, and from a requested name to an open file |
+| `src/page/list.c` | the page of recordings |
+| `src/setup/code.c` | the access code or passphrase |
+| `src/setup/config.c` | reads the mod's settings |
+| `src/card/busy.c` | whether anything writes to the card |
+| `src/server/link.c` | whether Network's link is up, and its address |
 | `web/Panel.svelte` | the mod's page in the web app: the passphrase and the instructions |
 | `web/passphrase.ts` | checks, saves and reads the passphrase for that page |
-| `src/page.h` | what the pages and answers share |
+| `src/page/page.h` | what the pages and answers share |
 | `contract.json` | the mod's own values (port, paths, limits); `gen/` is generated from it |
 
 ## License

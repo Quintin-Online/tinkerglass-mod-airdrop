@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { linuxC } from "../../../host/testing.ts";
-import { tmpDir } from "../../../host/leftovers.ts";
-import { ask, buildDriver, fakeHolder, type Holder, linkState } from "./unit.ts";
+import { linuxC } from "../../../../host/testing.ts";
+import { tmpDir } from "../../../../host/leftovers.ts";
+import { ask, buildDriver, fakeHolder, type Holder, linkState } from "../support/unit.ts";
 
 const { after, before, test } = linuxC;
 const TMP = tmpDir("airdrop-link-");

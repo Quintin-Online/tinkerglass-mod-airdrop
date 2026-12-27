@@ -45,7 +45,10 @@
     "bins": {
       "airdrop": {
         "src": [
-          "src/*.c"
+          "src/**/*.c"
+        ],
+        "include": [
+          "src"
         ]
       }
     }

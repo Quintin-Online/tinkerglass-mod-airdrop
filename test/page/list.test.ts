@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { linuxC } from "../../../host/testing.ts";
-import { tmpDir } from "../../../host/leftovers.ts";
-import { buildDriver } from "./unit.ts";
+import { linuxC } from "../../../../host/testing.ts";
+import { tmpDir } from "../../../../host/leftovers.ts";
+import { buildDriver } from "../support/unit.ts";
 
 const { after, before, test } = linuxC;
 const TMP = tmpDir("airdrop-list-");
@@ -120,7 +120,7 @@ test("a folder that cannot be read gives no page", () => {
 });
 
 test("the page's colours are those of tinkerglass's web app, light and dark", () => {
-  const css = readFileSync(new URL("../../../host/web/src/app.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../../../host/web/src/app.css", import.meta.url), "utf8");
   const tokens = (text: string) => [...text.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6})/g)].map((m) => m[1] + m[2]);
   const [light, dark] = css.split("@media (prefers-color-scheme: dark)");
   const [ours, oursDark] = page(folder()).split("@media(prefers-color-scheme:dark)");

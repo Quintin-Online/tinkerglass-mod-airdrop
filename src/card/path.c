@@ -4,7 +4,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "path.h"
+#include "card/path.h"
 #include "tg_airdrop_contract.h"
 
 static int hex(char c) {

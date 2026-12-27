@@ -7,11 +7,11 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, sta
 import { connect, createServer, type Socket } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { linuxC } from "../../../host/testing.ts";
-import { tmpDir } from "../../../host/leftovers.ts";
-import contract from "../contract.json" with { type: "json" };
-import manifest from "../mod.json" with { type: "json" };
-import { buildProgram, fakeHolder, linkState } from "./unit.ts";
+import { linuxC } from "../../../../host/testing.ts";
+import { tmpDir } from "../../../../host/leftovers.ts";
+import contract from "../../contract.json" with { type: "json" };
+import manifest from "../../mod.json" with { type: "json" };
+import { buildProgram, fakeHolder, linkState } from "../support/unit.ts";
 
 const { after, afterEach, before, test } = linuxC;
 const TMP = tmpDir("airdrop-serve-");

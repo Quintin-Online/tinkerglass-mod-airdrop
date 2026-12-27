@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "lines.h"
-#include "link.h"
+#include "server/link.h"
 #include "tg_airdrop_contract.h"
 #include "tg_status.h"
 

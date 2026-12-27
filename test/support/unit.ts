@@ -1,17 +1,17 @@
 // Shared by the tests: builds the mod's sources for this machine and fakes what they read on the goggles.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { globSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ccSanitized } from "../../../host/testing.ts";
+import { ccSanitized } from "../../../../host/testing.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SRC = resolve(HERE, "../src");
-const SDK = resolve(HERE, "../../../device/sdk");
-const GEN = resolve(HERE, "../gen");
+const SRC = resolve(HERE, "../../src");
+const SDK = resolve(HERE, "../../../../device/sdk");
+const GEN = resolve(HERE, "../../gen");
 const CFLAGS = ["-O1", "-Wall", "-Wextra", "-Werror", "-std=gnu11", "-DTG_HOST", "-I", SDK, "-I", GEN, "-I", SRC];
 const FAULTS = [join(HERE, "faults.c"), ...["sendfile", "readdir", "open", "poll", "sigaction"].map((f) => "-Wl,--wrap=" + f)];
-const units = () => readdirSync(SRC).filter((f) => f.endsWith(".c")).map((f) => join(SRC, f));
+const units = () => globSync("**/*.c", { cwd: SRC }).sort().map((f) => join(SRC, f));
 
 /** The program itself, as the goggles run it but built for this machine (TG_ASAN=1: under ASan and UBSan). */
 export function buildProgram(bin: string): void {
