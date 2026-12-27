@@ -29,6 +29,11 @@ test("the code comes from the query, which is not part of the path", () => {
   assert.equal(parse(req("GET /?ok=NOPE HTTP/1.1", "Cookie: k=NOPE; airdrop=NOPE")), "ok GET|/||");
 });
 
+test("a passphrase as long as a setting can be is taken as it was typed", () => {
+  const typed = "tiny+whoop+".repeat(9).slice(0, 95);
+  assert.equal(parse(req(`GET /?k=${typed} HTTP/1.1`)), `ok GET|/|${typed}|`);
+});
+
 test("header names match in any letter case, and the Range value is kept", () => {
   assert.equal(parse(req("GET /f/a HTTP/1.1", "RANGE:  bytes=5-9 ")), "ok GET|/f/a||bytes=5-9");
   assert.equal(parse(req("GET /f/a HTTP/1.1", "range:bytes=5-")), "ok GET|/f/a||bytes=5-");
@@ -52,7 +57,7 @@ test("other methods are refused as such; anything else is a bad request", () => 
 });
 
 test("an over-long code or range value is dropped, not cut into something else", () => {
-  assert.equal(parse(req(`GET /?k=${"A".repeat(60)} HTTP/1.1`)), "ok GET|/||");
+  assert.equal(parse(req(`GET /?k=${"A".repeat(96)} HTTP/1.1`)), "ok GET|/||");
   assert.equal(parse(req("GET / HTTP/1.1", `Range: bytes=${"1".repeat(80)}-`)), "ok GET|/||");
 });
 

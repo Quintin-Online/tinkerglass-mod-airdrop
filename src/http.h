@@ -18,7 +18,7 @@
 typedef struct {
     int head;                /* HEAD: answer without a body */
     char path[TG_AIRDROP_PATH_MAX]; /* the target up to "?", still percent-encoded; begins with "/" */
-    char code[48];           /* the access code sent: AIR_CODE_KEY in the query */
+    char code[96];           /* the access code sent: AIR_CODE_KEY in the query, as it was typed: a passphrase is a setting, of at most 95 bytes (docs/mods.md) */
     char range[64];          /* the Range header's value; empty without one */
     char if_range[64];       /* the If-Range header's value; empty without one */
 } air_request;
