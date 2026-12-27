@@ -7,6 +7,7 @@
 
 #include "card/files.h"
 #include "card/path.h"
+#include "log.h"
 #include "page/page.h"
 #include "server/answer.h"
 #include "setup/code.h"
@@ -56,9 +57,56 @@ static void attachment_name(const char *rel, char *out, size_t n) {
     out[o] = 0;
 }
 
+/* When the file was changed, as HTTP writes it (RFC 9110, 5.6.7); empty when that cannot be told. */
+static void write_changed(time_t when, char *out, size_t n) {
+    struct tm tm;
+    if (!gmtime_r(&when, &tm) || !strftime(out, n, "%a, %d %b %Y %H:%M:%S GMT", &tm)) out[0] = 0;
+}
+
+/* The bytes of a file that are asked for. ranged, size: as air_http_range's answer and argument; to: the last one, inclusive */
+typedef struct { int ranged; uint64_t from, to, size; } part;
+
+/* A browser resumes only a file it can tell is still the same (RFC 9110, 8.8.2 and 13.1.5). */
+static part asked_for(const air_request *r, uint64_t size, const char *changed) {
+    part p = { .to = size ? size - 1 : 0, .size = size };
+    if (!r->if_range[0] || !strcmp(r->if_range, changed)) p.ranged = air_http_range(r->range, size, &p.from, &p.to);
+    return p;
+}
+
+/* The header lines of a download. */
+static void describe(char *out, size_t cap, const char *rel, const char *changed, const part *p) {
+    char name[128];
+    attachment_name(rel, name, sizeof name);
+    int n = snprintf(out, cap, "Accept-Ranges: bytes\r\nContent-Disposition: attachment; filename=\"%s\"\r\n", name);
+    if (changed[0]) n += snprintf(out + n, cap - (size_t)n, "Last-Modified: %s\r\n", changed);
+    if (p->ranged) snprintf(out + n, cap - (size_t)n, "Content-Range: bytes %llu-%llu/%llu\r\n",
+                            (unsigned long long)p->from, (unsigned long long)p->to, (unsigned long long)p->size);
+}
+
+/* An open file, which is the answer's from now on. */
+static void send_file(air_answer *a, const air_request *r, const char *rel, int fd, const struct stat *st, const char *peer) {
+    char changed[32], extra[384];
+    write_changed(st->st_mtime, changed, sizeof changed);
+    const part p = asked_for(r, (uint64_t)st->st_size, changed);
+    if (p.ranged < 0) {                         /* RFC 9110, 15.5.17: with the file's length */
+        close(fd);
+        snprintf(extra, sizeof extra, "Content-Range: bytes */%llu\r\n", (unsigned long long)p.size);
+        text(a, r->head, "416 Range Not Satisfiable", extra, "The range is outside the file\n");
+        return;
+    }
+    const uint64_t length = p.size ? p.to - p.from + 1 : 0;
+    describe(extra, sizeof extra, rel, changed, &p);
+    begin(a, p.ranged ? "206 Partial Content" : "200 OK", extra, "application/octet-stream", length);
+    if (r->head) { close(fd); return; }
+    a->file = fd;
+    a->file_off = (off_t)p.from;
+    a->file_left = length;
+    air_log("GET %s %llu-%llu/%llu %s", rel, (unsigned long long)p.from, (unsigned long long)p.to, (unsigned long long)p.size, peer);
+}
+
 /* folder: the card's folder, open */
-static void download(air_answer *a, const air_request *r, const air_site *site, int folder) {
-    char rel[sizeof r->path], name[128], changed[32], extra[384];
+static void download(air_answer *a, const air_request *r, const air_site *site, int folder, const char *peer) {
+    char rel[sizeof r->path], extra[32];
     struct stat st;
     if (air_path_decode(r->path + sizeof AIR_FILES - 1, rel, sizeof rel) < 0) { not_found(a, r->head); return; }
     if (site->busy(site->ctx, folder)) {
@@ -68,33 +116,8 @@ static void download(air_answer *a, const air_request *r, const air_site *site, 
         return;
     }
     const int fd = air_path_open(folder, rel, &st);
-    if (fd < 0) { not_found(a, r->head); return; }
-
-    const uint64_t size = (uint64_t)st.st_size;
-    uint64_t from = 0, to = size ? size - 1 : 0;
-    /* RFC 9110, 8.8.2 and 13.1.5: a browser resumes only a file it can tell is still the same */
-    struct tm tm;
-    if (!gmtime_r(&st.st_mtime, &tm) || !strftime(changed, sizeof changed, "%a, %d %b %Y %H:%M:%S GMT", &tm)) changed[0] = 0;
-    const int same = !r->if_range[0] || !strcmp(r->if_range, changed);
-    const int ranged = same ? air_http_range(r->range, size, &from, &to) : 0;
-    if (ranged < 0) {                           /* RFC 9110, 15.5.17: with the file's length */
-        close(fd);
-        snprintf(extra, sizeof extra, "Content-Range: bytes */%llu\r\n", (unsigned long long)size);
-        text(a, r->head, "416 Range Not Satisfiable", extra, "The range is outside the file\n");
-        return;
-    }
-    attachment_name(rel, name, sizeof name);
-    int n = snprintf(extra, sizeof extra, "Accept-Ranges: bytes\r\nContent-Disposition: attachment; filename=\"%s\"\r\n", name);
-    if (changed[0]) n += snprintf(extra + n, sizeof extra - (size_t)n, "Last-Modified: %s\r\n", changed);
-    if (ranged) snprintf(extra + n, sizeof extra - (size_t)n, "Content-Range: bytes %llu-%llu/%llu\r\n",
-                         (unsigned long long)from, (unsigned long long)to, (unsigned long long)size);
-    const uint64_t length = size ? to - from + 1 : 0;
-    begin(a, ranged ? "206 Partial Content" : "200 OK", extra, "application/octet-stream", length);
-    if (r->head) { close(fd); return; }
-    a->file = fd;
-    a->file_off = (off_t)from;
-    a->file_left = length;
-    site->log("GET %s %llu-%llu/%llu %s", rel, (unsigned long long)from, (unsigned long long)to, (unsigned long long)size, site->peer);
+    if (fd < 0) not_found(a, r->head);
+    else send_file(a, r, rel, fd, &st, peer);
 }
 
 static void recordings(air_answer *a, const air_request *r, const air_site *site, int folder) {
@@ -108,19 +131,27 @@ static void recordings(air_answer *a, const air_request *r, const air_site *site
     a->owned = list;
 }
 
-void air_answer_make(air_answer *a, int parsed, const air_request *r, const air_site *site) {
-    if (parsed == AIR_HTTP_METHOD) { text(a, 0, "405 Method Not Allowed", "Allow: GET, HEAD\r\n", "Only GET and HEAD\n"); return; }
-    if (parsed == AIR_HTTP_LARGE) { text(a, 0, "431 Request Header Fields Too Large", "", "Request too large\n"); return; }
-    if (parsed != AIR_HTTP_OK) { text(a, 0, "400 Bad Request", "", "Bad request\n"); return; }
-    if (!air_code_matches(site->code, r->code)) { page(a, r->head, "403 Forbidden", air_page_form, strlen(air_page_form)); return; }
-
-    const int files = !strncmp(r->path, AIR_FILES, sizeof AIR_FILES - 1);
-    if (!files && strcmp(r->path, "/")) { not_found(a, r->head); return; }
+/* A whole request with the right code. */
+static void answer_known(air_answer *a, const air_request *r, const air_site *site, const char *peer) {
+    const int file = !strncmp(r->path, AIR_FILES, sizeof AIR_FILES - 1);
+    if (!file && strcmp(r->path, "/")) { not_found(a, r->head); return; }
     const int folder = air_path_folder(site->folder);
     if (folder < 0) { unreadable(a, r->head); return; }
-    if (files) download(a, r, site, folder);
+    if (file) download(a, r, site, folder, peer);
     else recordings(a, r, site, folder);
     close(folder);
+}
+
+void air_answer_make(air_answer *a, int parsed, const air_request *r, const air_site *site, const char *peer) {
+    switch (parsed) {
+    case AIR_HTTP_OK:
+        if (air_code_matches(site->code, r->code)) answer_known(a, r, site, peer);
+        else page(a, r->head, "403 Forbidden", air_page_form, strlen(air_page_form));
+        break;
+    case AIR_HTTP_METHOD: text(a, 0, "405 Method Not Allowed", "Allow: GET, HEAD\r\n", "Only GET and HEAD\n"); break;
+    case AIR_HTTP_LARGE: text(a, 0, "431 Request Header Fields Too Large", "", "Request too large\n"); break;
+    default: text(a, 0, "400 Bad Request", "", "Bad request\n");
+    }
 }
 
 void air_answer_drop(air_answer *a) {

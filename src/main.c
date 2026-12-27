@@ -200,7 +200,7 @@ static int serve(int listener, const places *at) {
     const air_serve_config cfg = {
         .addr = g_addr, .folder = at->folder, .proc = at->proc, .link_state = at->link_state, .code = g_code,
         .poll_ms = number("AIRDROP_POLL_MS", TG_AIRDROP_POLL_MS), .idle_ms = number("AIRDROP_IDLE_MS", TG_AIRDROP_IDLE_MS),
-        .log = air_log, .paused = serving,
+        .paused = serving,
     };
     static const char *const why[] = {
         [AIR_END_ASKED] = "switched off", [AIR_END_LINK_DOWN] = "the Network link is down",

@@ -1,6 +1,6 @@
 /*
  * answer.h — what a request gets: the form for the code, the page of recordings, a download or a
- * refusal. It is only made here; serve.c sends it.
+ * refusal. It is only made here; client.c sends it.
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -28,14 +28,12 @@ typedef struct {
 typedef struct {
     const char *folder;          /* the card's folder of recordings */
     const char *code;            /* the access code */
-    const char *peer;            /* the client's address, for the log */
     int (*busy)(void *ctx, int folder);     /* whether something writes to the card that folder is on */
     void *ctx;
-    void (*log)(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 } air_site;
 
-/* parsed: what air_http_parse made of the request. a: empty, as air_answer_drop leaves it. */
-void air_answer_make(air_answer *a, int parsed, const air_request *r, const air_site *site);
+/* parsed: what air_http_parse made of the request. a: empty, as air_answer_drop leaves it. peer: the client's address, for the log */
+void air_answer_make(air_answer *a, int parsed, const air_request *r, const air_site *site, const char *peer);
 
 /* Closes and frees what a holds and leaves it empty (file -1). */
 void air_answer_drop(air_answer *a);

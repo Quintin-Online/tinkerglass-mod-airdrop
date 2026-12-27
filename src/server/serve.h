@@ -16,7 +16,6 @@ typedef struct {
     const char *link_state;      /* the Network mod's state file */
     const char *code;            /* the access code, plain letters */
     int poll_ms, idle_ms;
-    void (*log)(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
     void (*paused)(int on);      /* a writer came to the card or left it */
 } air_serve_config;
 
