@@ -5,6 +5,7 @@ import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { linuxC } from "../../../../host/testing.ts";
 import { tmpDir } from "../../../../host/leftovers.ts";
+import contract from "../../contract.json" with { type: "json" };
 import { ask, buildDriver } from "../support/unit.ts";
 
 const { after, before, test } = linuxC;
@@ -18,6 +19,12 @@ const decode = (enc: string) => ask(bin, ["decode", enc])[0];
 test("a plain name and a name in a subfolder decode to themselves", () => {
   assert.equal(decode("DJI_0001.MP4"), "ok DJI_0001.MP4");
   assert.equal(decode("100MEDIA/DJI_0001.MP4"), "ok 100MEDIA/DJI_0001.MP4");
+});
+
+test("a link fits when the server takes its path in a request, to the byte", () => {
+  const fits = (rel: string) => ask(bin, ["fits", rel])[0], room = contract.airdrop.path_max - 1 - "/f/".length;
+  assert.deepEqual([fits("a".repeat(room)), fits("a".repeat(room + 1))], ["1", "0"]);
+  assert.deepEqual([fits(" " + "a".repeat(room - 3)), fits(" " + "a".repeat(room - 2))], ["1", "0"], "an escaped one takes three");
 });
 
 test("percent escapes decode, in either letter case", () => {

@@ -5,17 +5,12 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "card/files.h"
+#include "card/path.h"
+#include "page/page.h"
 #include "server/answer.h"
 #include "setup/code.h"
-#include "page/list.h"
-#include "page/page.h"
-#include "card/path.h"
 #include "tg_airdrop_contract.h"
-
-static const char FORM[] =
-    AIR_PAGE_HEAD "<p>Enter the code shown on the goggles (Mods, AirDrop), or your own passphrase if you set one.</p>"
-    "<form method=\"get\" action=\"/\"><input name=\"" AIR_CODE_KEY "\" autocomplete=\"off\" autocapitalize=\"characters\" "
-    "required autofocus aria-label=\"Code\"> <button>Open</button></form>" AIR_PAGE_END;
 
 /* The answer's header block. status: "200 OK". extra: more header lines, each ending in CRLF.
  * Every answer closes the connection and is not to be kept by the browser. */
@@ -102,26 +97,29 @@ static void download(air_answer *a, const air_request *r, const air_site *site, 
     site->log("GET %s %llu-%llu/%llu %s", rel, (unsigned long long)from, (unsigned long long)to, (unsigned long long)size, site->peer);
 }
 
+static void recordings(air_answer *a, const air_request *r, const air_site *site, int folder) {
+    const int paused = site->busy(site->ctx, folder);
+    air_files files;
+    size_t len = 0;
+    char *list = air_files_find(folder, &files) == 0 ? air_page_list(&files, site->code, paused, TG_AIRDROP_LIST_MAX, &len) : NULL;
+    air_files_free(&files);
+    if (!list) { unreadable(a, r->head); return; }
+    page(a, r->head, "200 OK", list, len);
+    a->owned = list;
+}
+
 void air_answer_make(air_answer *a, int parsed, const air_request *r, const air_site *site) {
     if (parsed == AIR_HTTP_METHOD) { text(a, 0, "405 Method Not Allowed", "Allow: GET, HEAD\r\n", "Only GET and HEAD\n"); return; }
     if (parsed == AIR_HTTP_LARGE) { text(a, 0, "431 Request Header Fields Too Large", "", "Request too large\n"); return; }
     if (parsed != AIR_HTTP_OK) { text(a, 0, "400 Bad Request", "", "Bad request\n"); return; }
-    if (!air_code_matches(site->code, r->code)) { page(a, r->head, "403 Forbidden", FORM, sizeof FORM - 1); return; }
+    if (!air_code_matches(site->code, r->code)) { page(a, r->head, "403 Forbidden", air_page_form, strlen(air_page_form)); return; }
 
     const int files = !strncmp(r->path, AIR_FILES, sizeof AIR_FILES - 1);
     if (!files && strcmp(r->path, "/")) { not_found(a, r->head); return; }
     const int folder = air_path_folder(site->folder);
     if (folder < 0) { unreadable(a, r->head); return; }
     if (files) download(a, r, site, folder);
-    else {
-        size_t len = 0;
-        char *list = air_list_page(folder, site->code, site->busy(site->ctx, folder), TG_AIRDROP_LIST_MAX, &len);
-        if (!list) unreadable(a, r->head);
-        else {
-            page(a, r->head, "200 OK", list, len);
-            a->owned = list;
-        }
-    }
+    else recordings(a, r, site, folder);
     close(folder);
 }
 

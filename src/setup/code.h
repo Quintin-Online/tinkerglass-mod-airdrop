@@ -10,6 +10,8 @@
 
 #include <stddef.h>
 
+#define AIR_CODE_KEY "k"     /* the parameter of a request that carries the code */
+
 /* len letters from random bytes read from fd (the kernel's random device). 0, or -1 when out is
  * too small or fd does not give len bytes. */
 int air_code_new(int fd, char *out, size_t n, size_t len);

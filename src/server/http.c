@@ -3,6 +3,7 @@
 #include <strings.h>
 
 #include "server/http.h"
+#include "setup/code.h"
 
 /* where the header block ends (the index after its blank line), 0 if it has not ended. A bare
  * LF ends a line too, as RFC 9112, 2.2 lets a recipient accept. */

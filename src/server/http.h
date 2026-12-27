@@ -13,8 +13,6 @@
 
 #include "tg_airdrop_contract.h"
 
-#define AIR_CODE_KEY "k"     /* the query parameter that carries the access code */
-
 typedef struct {
     int head;                /* HEAD: answer without a body */
     char path[TG_AIRDROP_PATH_MAX]; /* the target up to "?", still percent-encoded; begins with "/" */

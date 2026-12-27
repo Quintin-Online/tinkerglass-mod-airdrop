@@ -23,6 +23,17 @@ int air_path_part_ok(const char *name, size_t n) {
     return 1;
 }
 
+int air_path_plain(char c) {
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+           c == '-' || c == '.' || c == '_' || c == '~' || c == '/';
+}
+
+int air_path_fits(const char *rel) {
+    size_t n = sizeof AIR_FILES - 1;
+    for (; *rel; rel++) n += air_path_plain(*rel) ? 1 : 3;
+    return n < TG_AIRDROP_PATH_MAX;
+}
+
 int air_path_decode(const char *enc, char *out, size_t n) {
     size_t o = 0, part = 0;                 /* part: where the current part starts in out */
     int folders = 0;
