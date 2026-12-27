@@ -21,7 +21,7 @@
     "source": "https://github.com/Quintin-Online/tinkerglass-mod-airdrop",
     "issues": "https://github.com/Quintin-Online/tinkerglass-mod-airdrop/issues"
   },
-  "maturity": "beta",
+  "maturity": "stable",
   "default": false,
   "requires": {
     "network": ">=0.3.0 <1.0.0"

@@ -15,7 +15,7 @@ test("the manifest is a valid schema 3 mod with the ID airdrop", () => {
   const m = validateManifest(read("mod.json"));
   assert.equal(m.id, "airdrop");
   assert.equal(m.name, "AirDrop");
-  assert.equal(m.maturity, "beta");
+  assert.equal(m.maturity, "stable");
   assert.deepEqual(m.platforms, { zv902: "1.0.1600" });
   assert.equal(m.default, false);
 });

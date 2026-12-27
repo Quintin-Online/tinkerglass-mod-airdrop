@@ -3,7 +3,7 @@
 A [tinkerglass](https://github.com/tinkerglass-org/tinkerglass) mod for DJI Goggles 3: download the
 SD card's recordings over Wi-Fi, without taking the card out.
 
-**Status: beta.** Listing and downloading work on goggles; stopping for a recording is host-tested only (see
+**Status: stable.** Listing, downloading and resuming work on goggles; stopping for a recording is host-tested only (see
 [What is and is not validated](#what-is-and-is-not-validated)).
 
 ## Using it
