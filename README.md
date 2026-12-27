@@ -92,7 +92,7 @@ Use a network you trust (the Network mod's hotspot with your own password, not i
 | That DJI's recorder shows up as a writer. If it writes through a view of the card that is a filesystem of its own (Android's sdcardfs or FUSE), the check would not see it | **not yet validated on hardware** |
 | Whether DJI's 30-second background recording keeps a file on the card open all the time (downloads would then stay paused while it is on) | **not known** |
 | That a download faster than the card can be read still lets the every-second look happen on time | host-tested with a slowed card; **not yet validated on hardware** |
-| Resuming a cut download in a browser | **not yet tried** |
+| Resuming a cut download in a browser, on goggles | yes, in Chrome on a Mac |
 
 ## Developing
 
@@ -111,20 +111,16 @@ TG_ASAN=1 node --test "mods-external/airdrop/test/**/*.test.ts"  # the same unde
 
 | Source | |
 |---|---|
-| `src/main.c` | the switch: start, stop, state file, status |
-| `src/log.c` | the log and its rotation |
-| `src/server/serve.c` | the server: clients, sending, the periodic look at link, card and writers |
-| `src/server/answer.c` | what a request gets: the code form, the page, a download or a refusal |
-| `src/server/http.c` | one request, one byte range |
-| `src/card/path.c` | the card's folder, which names are served, and from a requested name to an open file |
-| `src/page/list.c` | the page of recordings |
-| `src/setup/code.c` | the access code or passphrase |
-| `src/setup/config.c` | reads the mod's settings |
-| `src/card/busy.c` | whether anything writes to the card |
-| `src/server/link.c` | whether Network's link is up, and its address |
+| `src/main.c` | starts and stops: checks the link and the card, chooses the code, serves |
+| `src/log.c`, `src/lines.h` | the log and its rotation; a line `key=value` |
+| `src/setup/` | `places`: where things are on the goggles; `config`: the mod's settings; `code`: the access code or passphrase |
+| `src/home/` | `status`: what Home and the mod's page show; `switch`: the state file, and one program at a time |
+| `src/server/` | `serve`: the clients, and the periodic look at link, card and writers; `client`: one browser's connection; `http`: one request, one byte range; `answer`: what a request gets; `link`: whether Network's link is up, and its address |
+| `src/card/` | `files`: the recordings there are; `path`: which names are served, and from a requested name to an open file; `busy`: whether anything writes to the card |
+| `src/page/` | `page`: the code form and the list of recordings; `text`: names as text and as links; `style.h`: how the pages look |
 | `web/Panel.svelte` | the mod's page in the web app: the passphrase and the instructions |
 | `web/passphrase.ts` | checks, saves and reads the passphrase for that page |
-| `src/page/page.h` | what the pages and answers share |
+| `test/` | the tests, in the same folders; `support/rig.ts` runs the whole program on a fake goggles tree |
 | `contract.json` | the mod's own values (port, paths, limits); `gen/` is generated from it |
 
 ## License

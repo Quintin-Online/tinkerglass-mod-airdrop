@@ -1,3 +1,9 @@
+# 0.3.1
+
+- A long passphrase opens the page also when it is typed with its spaces and hyphens.
+- With a card that has no recordings yet the goggles say "No recordings", no longer "No SD card".
+- The source files are smaller and in folders of their own, and each has its own tests.
+
 # 0.3.0
 
 - The page of recordings has the look of the tinkerglass web app, light and dark.

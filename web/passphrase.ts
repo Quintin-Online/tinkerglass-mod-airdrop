@@ -1,5 +1,5 @@
 // The user's own passphrase as the mod's page takes it. AirDrop decides on the goggles
-// (src/code.c air_code_own); the page says the same before it saves.
+// (src/setup/code.c air_code_own); the page says the same before it saves.
 import type { PanelClient } from "#tg/panel";
 import contract from "../contract.json" with { type: "json" };
 

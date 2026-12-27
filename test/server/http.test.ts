@@ -39,6 +39,11 @@ test("header names match in any letter case, and the Range value is kept", () =>
   assert.equal(parse(req("GET /f/a HTTP/1.1", "range:bytes=5-")), "ok GET|/f/a||bytes=5-");
 });
 
+test("If-Range is kept, and one that is too long stays a condition that nothing meets", () => {
+  assert.equal(parse(req("GET /f/a HTTP/1.1", "Range: bytes=5-", "if-range: Sun, 06 Dec 2026 08:49:37 GMT")), "ok GET|/f/a||bytes=5-|Sun, 06 Dec 2026 08:49:37 GMT");
+  assert.equal(parse(req("GET /f/a HTTP/1.1", `If-Range: "${"x".repeat(80)}"`)), "ok GET|/f/a|||?");
+});
+
 test("bare newlines end the header block too", () => {
   assert.equal(parse("GET / HTTP/1.1\\nHost: x\\n\\n"), "ok GET|/||");
 });

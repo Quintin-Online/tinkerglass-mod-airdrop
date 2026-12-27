@@ -19,7 +19,7 @@ export function buildProgram(bin: string): void {
   ccSanitized(bin, first, [...CFLAGS, ...rest, ...FAULTS]);
 }
 
-/** test/driver.c with the mod's sources (all but main.c); returns its path in dir. */
+/** driver.c with the mod's sources (all but main.c); returns its path in dir. */
 export function buildDriver(dir: string): string {
   const bin = join(dir, "driver");
   ccSanitized(bin, join(HERE, "driver.c"), [...CFLAGS, ...units().filter((f) => !f.endsWith("/main.c")), ...FAULTS]);

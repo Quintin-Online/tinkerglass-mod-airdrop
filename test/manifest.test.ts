@@ -23,7 +23,7 @@ test("the manifest is a valid schema 3 mod with the ID airdrop", () => {
 test("the changelog begins with the manifest's version, and the README states its maturity", () => {
   const m = read("mod.json");
   const text = (name: string) => readFileSync(resolve(HERE, "..", name), "utf8");
-  assert.equal(m.version, "0.3.0");
+  assert.equal(m.version, "0.3.1");
   assert.equal(text("CHANGELOG.md").split("\n")[0], "# " + m.version);
   assert.ok(text("README.md").includes("**Status: " + m.maturity + "."));
 });
