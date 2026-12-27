@@ -4,18 +4,18 @@
 #include <string.h>
 
 #include "config.h"
+#include "lines.h"
 
 int air_config_value(const char *path, const char *key, char *out, size_t n) {
     char line[256];                          /* a setting's value has at most 95 bytes (docs/mods.md) */
-    const size_t kl = strlen(key);
     int found = 0;
     out[0] = 0;
     FILE *f = fopen(path, "re");
     if (!f) return errno == ENOENT ? 0 : -1;
     while (!found && fgets(line, sizeof line, f)) {
-        if (strncmp(line, key, kl) || line[kl] != '=') continue;
-        line[strcspn(line, "\r\n")] = 0;
-        snprintf(out, n, "%s", line + kl + 1);
+        const char *value = air_line_value(line, key);
+        if (!value) continue;
+        snprintf(out, n, "%.*s", (int)strcspn(value, "\r\n"), value);
         found = 1;
     }
     const int failed = ferror(f);

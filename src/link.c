@@ -3,18 +3,19 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lines.h"
 #include "link.h"
 #include "tg_airdrop_contract.h"
 #include "tg_status.h"
 
 /* the value of the line "key=..." in text; 0 if there is none or it does not fit */
 static int line_value(const char *text, const char *key, char *out, size_t n) {
-    const size_t k = strlen(key);
     for (const char *l = text; l && *l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL) {
-        if (strncmp(l, key, k) || l[k] != '=') continue;
-        const size_t len = strcspn(l + k + 1, "\n");
+        const char *value = air_line_value(l, key);
+        if (!value) continue;
+        const size_t len = strcspn(value, "\n");
         if (len >= n) return 0;
-        memcpy(out, l + k + 1, len);
+        memcpy(out, value, len);
         out[len] = 0;
         return 1;
     }

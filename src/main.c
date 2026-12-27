@@ -37,7 +37,7 @@ static volatile sig_atomic_t g_stop;
 static const char *g_run;                 /* the run folder tinkerglass gives the mod (TG_RUN_DIR) */
 static char g_addr[32], g_code[TG_AIRDROP_PASSPHRASE_MAX + 1];
 static int g_own;                         /* g_code is the user's own passphrase */
-static int g_port = TG_AIRDROP_PORT;
+static int g_port;
 
 /* Host tests point the program at a fake goggles tree; on the goggles the contract's values hold. */
 static const char *place(const char *env, const char *dflt) {
@@ -166,7 +166,7 @@ static int prepare(const places *at) {
     if (!air_link(at->link_state, at->proc, g_addr, sizeof g_addr))
         return refuse("Network is off", "Turn Network on and wait until it is up, then switch AirDrop on");
     const int card = air_path_folder(at->folder);
-    if (card < 0) return refuse("No SD card", "Insert a card that holds recordings");
+    if (card < 0) return refuse("No recordings", "Insert a card that holds recordings");
     close(card);
     if (choose_code() < 0) return -1;
     const int listener = air_serve_listen(g_addr, g_port);

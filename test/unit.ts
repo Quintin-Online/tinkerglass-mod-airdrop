@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { ccSanitized } from "../../../host/testing.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const SRC = resolve(HERE, "../src");
+const SRC = resolve(HERE, "../src");
 const SDK = resolve(HERE, "../../../device/sdk");
 const GEN = resolve(HERE, "../gen");
 const CFLAGS = ["-O1", "-Wall", "-Wextra", "-Werror", "-std=gnu11", "-DTG_HOST", "-I", SDK, "-I", GEN, "-I", SRC];

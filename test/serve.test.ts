@@ -509,6 +509,26 @@ test("a card or a proc filesystem that goes away between two looks is noticed by
   assert.equal((await http(proc, withCode(proc, "/f/a.MP4"))).status, 503, "whether something writes cannot be told");
 });
 
+test("downloads that are cancelled give their places back at once", async () => {
+  const r = await start(await rig({ files: { "big.MP4": BIG }, env: { AIRDROP_IDLE_MS: "60000" } }));
+  for (let i = 0; i < C.max_clients + 2; i++) {
+    const d = stream(r, "/f/big.MP4");
+    await d.flowing;
+    d.destroy();
+  }
+  assert.equal((await http(r, withCode(r, "/"))).status, 200);
+});
+
+test("a card that fails while the page is made is said so, and the server goes on", async () => {
+  const r = await rig({ files: { "a.MP4": 5 } });
+  r.env.FAULT_READDIR = r.dcim;
+  await start(r);
+  const page = await http(r, withCode(r, "/"));
+  assert.equal(page.status, 500);
+  assert.match(page.body.toString(), /card cannot be read/);
+  assert.equal((await http(r, withCode(r, "/f/a.MP4"))).status, 200);
+});
+
 test("when the Network link goes down or changes address, AirDrop switches itself off", async () => {
   const down = await start(await rig());
   down.linkDown();
@@ -550,15 +570,20 @@ test("a second start while one runs is refused and leaves the first alone", asyn
 test("a press that cannot start says why on the page, in red, and leaves no switch on", async () => {
   const cases: [Parameters<typeof rig>[0], string, RegExp][] = [
     [{ link: false }, "Network is off", /Turn Network on and wait until it is up/],
-    [{ card: false }, "No SD card", /recordings/],
+    [{ card: false }, "No recordings", /Insert a card that holds recordings/],
   ];
+  // a card is in, but nothing was ever recorded on it
+  const blank = await rig({ card: false });
+  mkdirSync(blank.card);
+  assert.equal(spawnSync(BIN, ["toggle"], { env: blank.env }).status, 1);
+  assert.equal(blank.status().value, "No recordings");
   // the card's folder is a link to somewhere else: not followed
   const linked = await rig({ card: false });
   mkdirSync(join(linked.root, "elsewhere"));
   mkdirSync(linked.card);
   symlinkSync(join(linked.root, "elsewhere"), linked.dcim);
   assert.equal(spawnSync(BIN, ["toggle"], { env: linked.env }).status, 1);
-  assert.equal(linked.status().value, "No SD card");
+  assert.equal(linked.status().value, "No recordings");
   for (const [opts, value, detail] of cases) {
     const r = await rig(opts);
     const p = spawnSync(BIN, ["toggle"], { env: r.env });

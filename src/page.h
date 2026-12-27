@@ -32,11 +32,11 @@
     "tr:first-child{border-top:0}tr:hover{background:var(--accent-soft)}td{padding:0;color:var(--muted);white-space:nowrap}" \
     "td:first-child{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}" \
     "a{color:var(--ink);font-weight:620;text-decoration:none}a::before{content:'';position:absolute;inset:0}" \
-    "tr::after{content:'Download';padding:5px 14px;border-radius:10px;font-weight:620;color:var(--accent-ink);" \
-    "background:linear-gradient(120deg,var(--accent),var(--accent-2))}" \
+    "tr::after{content:'Download';padding:5px 14px;border-radius:10px}" \
     "form{display:flex;flex-wrap:wrap;gap:10px}input,button{font:inherit;min-height:46px;border-radius:10px;padding:8px 16px}" \
     "input{flex:1;min-width:0;color:var(--ink);background:var(--bg);border:1px solid var(--line-strong);text-transform:uppercase;letter-spacing:.08em}" \
-    "button{border:0;font-weight:620;color:var(--accent-ink);background:linear-gradient(120deg,var(--accent),var(--accent-2));cursor:pointer}" \
+    "button{border:0;cursor:pointer}" \
+    "tr::after,button{font-weight:620;color:var(--accent-ink);background:linear-gradient(120deg,var(--accent),var(--accent-2))}" \
     ":focus-visible{outline:2px solid var(--accent);outline-offset:2px}" \
     "@media(max-width:600px){tr{flex-wrap:wrap}td:first-child{flex:1 0 100%}td:last-child{flex:1}}"
 
