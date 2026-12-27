@@ -51,7 +51,7 @@ int air_serve_listen(const char *addr, int port) {
 static void set_paused(server *s, int on) {
     if (on == s->paused) return;
     s->paused = on;
-    s->cfg->paused(on);
+    s->cfg->paused(s->cfg->ctx, on);
     if (!on) return;
     int stopped = 0;
     for (int i = 0; i < CLIENTS; i++) {

@@ -59,6 +59,22 @@ static int request_line(const char *l, size_t n, air_request *r, int *known) {
     return 0;
 }
 
+/* A header line; those this server does not use are passed over. */
+static void header_line(const char *l, size_t n, air_request *r) {
+    const char *colon = memchr(l, ':', n);
+    if (!colon) return;
+    const size_t name = (size_t)(colon - l);
+    const char *v = colon + 1;
+    size_t vn = n - name - 1;
+    while (vn && (*v == ' ' || *v == '\t')) { v++; vn--; }
+    while (vn && (v[vn - 1] == ' ' || v[vn - 1] == '\t')) vn--;
+    if (name == 5 && !strncasecmp(l, "Range", 5)) keep(r->range, sizeof r->range, v, vn);
+    if (name == 8 && !strncasecmp(l, "If-Range", 8)) {
+        keep(r->if_range, sizeof r->if_range, v, vn);
+        if (!r->if_range[0]) strcpy(r->if_range, "?");      /* too long: still a condition, one nothing meets */
+    }
+}
+
 int air_http_parse(const char *buf, size_t len, size_t max, air_request *r) {
     const size_t end = block_end(buf, len);
     if (!end) return len >= max ? AIR_HTTP_LARGE : AIR_HTTP_MORE;
@@ -76,18 +92,7 @@ int air_http_parse(const char *buf, size_t len, size_t max, air_request *r) {
             if (request_line(l, n, r, &known) < 0) return AIR_HTTP_BAD;
             continue;
         }
-        const char *colon = memchr(l, ':', n);
-        if (!colon) continue;
-        const size_t name = (size_t)(colon - l);
-        const char *v = colon + 1;
-        size_t vn = n - name - 1;
-        while (vn && (*v == ' ' || *v == '\t')) { v++; vn--; }
-        while (vn && (v[vn - 1] == ' ' || v[vn - 1] == '\t')) vn--;
-        if (name == 5 && !strncasecmp(l, "Range", 5)) keep(r->range, sizeof r->range, v, vn);
-        if (name == 8 && !strncasecmp(l, "If-Range", 8)) {
-            keep(r->if_range, sizeof r->if_range, v, vn);
-            if (!r->if_range[0]) strcpy(r->if_range, "?");      /* too long: still a condition, one nothing meets */
-        }
+        header_line(l, n, r);
     }
     if (first) return AIR_HTTP_BAD;
     return known ? AIR_HTTP_OK : AIR_HTTP_METHOD;

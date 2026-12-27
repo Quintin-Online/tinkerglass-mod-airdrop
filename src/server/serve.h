@@ -16,7 +16,8 @@ typedef struct {
     const char *link_state;      /* the Network mod's state file */
     const char *code;            /* the access code, plain letters */
     int poll_ms, idle_ms;
-    void (*paused)(int on);      /* a writer came to the card or left it */
+    void (*paused)(void *ctx, int on);      /* a writer came to the card or left it */
+    void *ctx;
 } air_serve_config;
 
 enum { AIR_END_ASKED, AIR_END_LINK_DOWN, AIR_END_LINK_CHANGED, AIR_END_CARD, AIR_END_ERROR };
