@@ -1,7 +1,7 @@
 // serve.c: several browsers at once, recordings that come in between, and slow or broken clients, over real sockets.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, renameSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { connect, type Socket } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -246,4 +246,64 @@ test("a card that fails while the page is made is said so, and the server goes o
   assert.equal(page.status, 500);
   assert.match(page.body.toString(), /card cannot be read/);
   assert.equal((await http(r, withCode(r, "/f/a.MP4"))).status, 200);
+});
+
+/** What the program has open; what it closes while it is looked at is left out. */
+const files = (r: { child?: { pid?: number } }) => readdirSync(`/proc/${r.child!.pid}/fd`).flatMap((fd) => {
+  try { return [readlinkSync(`/proc/${r.child!.pid}/fd/${fd}`).replace(/:\[\d+\]$/, "")]; } catch { return []; }
+});
+
+test("while nobody is there it has only its log, its lock and the port open", async () => {
+  const r = await start(await rig());
+  assert.equal((await http(r, withCode(r, "/"))).status, 200);
+  const own = ["/dev/null", "/dev/null", "/dev/null", join(r.run, C.lock_file), join(r.run, C.log_file), "socket"].sort().join("\n");
+  await until("only these to be open", () => files(r).sort().join("\n") === own);        // between two looks at the link and the card
+});
+
+test("a browser whose connection breaks off gives its place back at once", async () => {
+  const r = await start(await rig({ env: { AIRDROP_IDLE_MS: "60000" } })), sockets = () => files(r).filter((f) => f === "socket").length;
+  const s = connect(r.port, "127.0.0.1");
+  s.on("error", () => {});
+  await new Promise((done) => s.on("connect", done));
+  s.write("GET /");
+  await until("its place", () => sockets() === 2);
+  s.resetAndDestroy();
+  await until("its place to be free", () => sockets() === 1);
+});
+
+test("every place there is can be used", async () => {
+  const r = await start(await rig({ env: { AIRDROP_IDLE_MS: "60000" } })), held: Socket[] = [];
+  for (let i = 1; i < C.max_clients; i++) {
+    const s = connect(r.port, "127.0.0.1");
+    s.on("error", () => {});
+    await new Promise((done) => s.on("connect", done));
+    held.push(s);
+  }
+  assert.equal((await http(r, withCode(r, "/"))).status, 200);
+  assert.deepEqual(held.map((s) => s.destroyed), held.map(() => false), "without one of the others having to go");
+  for (const s of held) s.destroy();
+});
+
+test("a recording that is already running is noticed at the start, and told once", async () => {
+  const r = await rig({ files: { "a.MP4": 5 }, env: { AIRDROP_POLL_MS: "60000" } });
+  r.writer(true);
+  await start(r);
+  await until("the amber status", () => r.status().tone === "amber");
+  for (let i = 0; i < 3; i++) assert.equal((await http(r, withCode(r, "/f/a.MP4"))).status, 503);
+  assert.equal(r.log().match(/the card is being written/g)!.length, 1);
+});
+
+test("the log tells who took a file", async () => {
+  const r = await start(await rig({ files: { "a.MP4": 5 } }));
+  await http(r, withCode(r, "/f/a.MP4"));
+  await logged(r, /GET a\.MP4 0-4\/5 127\.0\.0\.1\n/);
+});
+
+test("while nothing happens it rests", async () => {
+  const r = await start(await rig({ env: { AIRDROP_POLL_MS: "1000" } }));
+  /** The processor time it took, in hundredths of a second (proc(5), /proc/pid/stat). */
+  const took = () => { const f = readFileSync(`/proc/${r.child!.pid}/stat`, "utf8").split(") ").at(-1)!.split(" "); return Number(f[11]) + Number(f[12]); };
+  const from = took();
+  await sleep(1500);
+  assert.ok(took() - from < 50, `${took() - from} hundredths of a second in 1.5 s`);
 });

@@ -1,8 +1,12 @@
 // Host driver for the unit tests: one command per line on stdin, fields separated by tabs, one
 // answer line per command. SPDX-License-Identifier: AGPL-3.0-or-later
 #define _GNU_SOURCE
+#include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
+#include <malloc.h>
 #include <poll.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,8 +23,10 @@
 #include "page/text.h"
 #include "server/answer.h"
 #include "server/client.h"
+#include "server/clock.h"
 #include "server/http.h"
 #include "server/link.h"
+#include "server/serve.h"
 #include "setup/code.h"
 #include "setup/config.h"
 #include "setup/places.h"
@@ -82,12 +88,12 @@ static void on_page(char **f) {
     air_files_free(&files);
 }
 
-/* a request with "\\r" and "\\n" spelled out, as it is sent; how long it is then */
+/* a request with "\\r", "\\n" and "\\t" spelled out, as it is sent; how long it is then */
 static size_t unspell(char *s) {
     char *to = s;
     for (const char *p = s; *p; p++) {
-        const int spelled = p[0] == '\\' && (p[1] == 'r' || p[1] == 'n');
-        *to++ = !spelled ? *p : p[1] == 'r' ? '\r' : '\n';
+        const int spelled = p[0] == '\\' && p[1] && strchr("rnt", p[1]);
+        *to++ = !spelled ? *p : p[1] == 'r' ? '\r' : p[1] == 'n' ? '\n' : '\t';
         p += spelled;
     }
     return (size_t)(to - s);
@@ -180,7 +186,7 @@ static void on_answer(char **f) {
 }
 
 /* the card's folder, what is sent, in pieces parted by "|", "." is nothing and "end" closes: after each what the server makes of it,
- * what it waits for and what came back, first line only */
+ * what it waits for, "+file" while a download runs, and what came back, first line only. "!" before a piece: the client is gone right after it */
 static void on_client(char **f) {
     const air_site site = site_of(f[0], "0");
     int two[2];
@@ -188,18 +194,87 @@ static void on_client(char **f) {
     air_client_none(&c);
     if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0, two) < 0) { puts("no sockets"); return; }
     c.fd = two[0];
+    c.last = -1;                        /* no time that is ever written */
     for (char *one; (one = strsep(&f[1], "|"));) {
         char got[2048] = "";
         if (!strcmp(one, "end")) shutdown(two[1], SHUT_WR);
-        else if (strcmp(one, ".") && write(two[1], one, unspell(one)) < 0) printf("lost ");
+        else {
+            const int gone = *one == '!';
+            one += gone;
+            if (strcmp(one, ".") && write(two[1], one, unspell(one)) < 0) printf("lost ");
+            if (gone) { close(two[1]); two[1] = -1; }
+        }
+        const int64_t before = c.last, from = air_now_ms();
         const int kept = air_client_serve(&c, &site);
+        const int64_t to = air_now_ms();
         const ssize_t n = read(two[1], got, sizeof got - 1);
         got[strcspn(got, "\r\n")] = 0;
-        printf("%d %s %s;", kept, air_client_awaits(&c) == POLLIN ? "in" : "out", n > 0 ? got : n ? "-" : "closed");
+        if (c.last != before && (c.last < from || c.last > to)) printf("at another time ");
+        printf("%d %s%s %s;", kept, air_client_awaits(&c) == POLLIN ? "in" : "out", air_client_downloads(&c) ? "+file" : "", n > 0 ? got : n ? "-" : "closed");
     }
     air_client_drop(&c);
-    printf("%d\n", c.fd);
+    printf("%d%s\n", c.fd, air_client_downloads(&c) ? "+file" : "");
+    if (two[1] >= 0) close(two[1]);
+}
+
+/* the card's folder, a request: the whole answer to a browser that takes it a little at a time: the length it was told, how many bytes came, and the last ones */
+static void on_fetch(char **f) {
+    const air_site site = site_of(f[0], "0");
+    int two[2];
+    air_client c;
+    air_client_none(&c);
+    if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0, two) < 0) { puts("no sockets"); return; }
+    c.fd = two[0];
+    char *all = NULL;
+    size_t n = 0;
+    ssize_t k = write(two[1], f[1], unspell(f[1]));
+    for (int kept = 0; k; ) {
+        if (!kept && !c.leaving) kept = air_client_serve(&c, &site);
+        all = realloc(all, n + 5001);
+        k = read(two[1], all + n, 5000);
+        if (k > 0) n += (size_t)k;
+        if (kept < 0 && k < 0) break;
+    }
+    all[n] = 0;
+    const char *body = strstr(all, "\r\n\r\n"), *told = strstr(all, "Content-Length: ");
+    const size_t came = body ? n - (size_t)(body + 4 - all) : 0;
+    printf("%s %zu ", told ? strtok(strdupa(told + 16), "\r") : "none", came);
+    for (const char *p = all + n - (came < 8 ? came : 8); p < all + n; p++) putchar(*p == '\n' ? '|' : *p);
+    puts("");
+    free(all);
+    air_client_drop(&c);
     close(two[1]);
+}
+
+/* how many files are open and how many bytes are in use */
+static void on_held(char **f) {
+    (void)f;
+    int open = -1;                      /* but for this look at them */
+    DIR *d = opendir("/proc/self/fd");
+    while (readdir(d)) open++;
+    closedir(d);
+    printf("%d %zu\n", open, mallinfo2().uordblks);
+}
+
+/* the next time that is another one than now: whether it is later */
+static void on_clock(char **f) {
+    (void)f;
+    const int64_t from = air_now_ms();
+    int64_t now;
+    int back = 0;
+    for (int64_t last = from; (now = air_now_ms()) == from || now - from < 20; last = now) if (now < last) { back = 1; break; }
+    puts(back ? "back" : "on");
+}
+
+/* an address, a port: whether it is listened on, and may be again at once; or why not */
+static void on_listen(char **f) {
+    int again = 0;
+    errno = 0;
+    const int fd = air_serve_listen(f[0], atoi(f[1]));
+    if (fd < 0) { printf("%s\n", strerrorname_np(errno)); return; }
+    getsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &again, &(socklen_t){ sizeof again });
+    printf("listens%s\n", again ? ", again at once" : "");
+    close(fd);
 }
 
 /* the run folder, code, tag, address, paused */
@@ -231,7 +306,7 @@ static const struct { const char *name; int fields; void (*run)(char **f); } com
     { "decode", 1, on_decode }, { "fits", 1, on_fits }, { "open", 2, on_open }, { "files", 1, on_files }, { "html", 1, on_html }, { "url", 1, on_url },
     { "page", 4, on_page }, { "parse", 2, on_parse }, { "range", 2, on_range }, { "code_new", 3, on_code_new }, { "code_own", 3, on_code_own },
     { "code_matches", 2, on_code_matches }, { "code_show", 2, on_code_show }, { "config", 2, on_config }, { "busy", 2, on_busy }, { "link", 2, on_link },
-    { "answer", 3, on_answer }, { "client", 2, on_client }, { "status_on", 5, on_status_on }, { "status_failed", 3, on_status_failed },
+    { "answer", 3, on_answer }, { "client", 2, on_client }, { "fetch", 2, on_fetch }, { "held", 0, on_held }, { "clock", 0, on_clock }, { "listen", 2, on_listen }, { "status_on", 5, on_status_on }, { "status_failed", 3, on_status_failed },
     { "status_clear", 1, on_status_clear }, { "switch_other", 1, on_switch_other }, { "switch_lock", 1, on_switch_lock }, { "switch_on", 1, on_switch_on },
     { "switch_off", 1, on_switch_off }, { "places", 0, on_places }, { "log", 3, on_log },
 };
@@ -247,6 +322,7 @@ static void answer(char *line) {
 }
 
 int main(void) {
+    signal(SIGPIPE, SIG_IGN);           /* as the program does */
     char line[8192];
     while (fgets(line, sizeof line, stdin)) {
         line[strcspn(line, "\n")] = 0;

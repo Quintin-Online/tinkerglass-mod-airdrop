@@ -17,6 +17,7 @@ ssize_t __real_sendfile(int out, int in, off_t *off, size_t n);
 struct dirent *__real_readdir(DIR *d);
 int __real_open(const char *path, int flags, ...);
 int __real_poll(struct pollfd *p, nfds_t n, int ms);
+void *__real_realloc(void *p, size_t n);
 int __real_sigaction(int sig, const struct sigaction *act, struct sigaction *old);
 
 static void wait_ms(const char *env) {
@@ -59,6 +60,13 @@ int __wrap_open(const char *path, int flags, ...) {
 int __wrap_poll(struct pollfd *p, nfds_t n, int ms) {
     if (getenv("FAULT_POLL")) { errno = ENOMEM; return -1; }
     return __real_poll(p, n, ms);
+}
+
+/* FAULT_REALLOC_OVER: no memory for more bytes than that */
+void *__wrap_realloc(void *p, size_t n) {
+    const char *most = getenv("FAULT_REALLOC_OVER");
+    if (most && n > strtoul(most, NULL, 10)) { errno = ENOMEM; return NULL; }
+    return __real_realloc(p, n);
 }
 
 /* FAULT_SIGACTION_MS: time passes before a handler is installed */

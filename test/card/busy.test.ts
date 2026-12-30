@@ -89,3 +89,45 @@ test("a proc filesystem that cannot be read is reported, not taken as idle", () 
   const root = proc({ "100": [[onCard("missed.MP4"), WRONLY]] });
   assert.equal(busy(root, { FAULT_READDIR: root }), "-1", "nor when its list breaks off");
 });
+
+test("a process and a file with a nine in its number are looked at too", () => {
+  assert.equal(busy(proc({ "199": [[onCard("nine.MP4"), WRONLY]] })), "1");
+});
+
+test("a proc filesystem that is on the card itself is no writer", () => {
+  const root = mkdtempSync(join(CARD, "proc-"));
+  mkdirSync(join(root, "100/fd"), { recursive: true });
+  mkdirSync(join(root, "100/fdinfo"));
+  symlinkSync(onCard("own.MP4"), join(root, "100/fd/3"));
+  writeFileSync(join(root, "100/fdinfo/3"), `flags:\t${RDONLY}\n`);          // the first line can be the one, too
+  assert.equal(busy(root), "0");
+});
+
+test("only the line that begins with flags: tells the access mode", () => {
+  const root = proc({ "100": [[onCard("other-line.MP4"), RDONLY]] });
+  writeFileSync(join(root, "100/fdinfo/3"), `pos:\t0\nxflags:\t${RDONLY}\n`);
+  assert.equal(busy(root), "1");
+  writeFileSync(join(root, "100/fdinfo/3"), "");
+  assert.equal(busy(root), "1", "nor does an empty file");
+});
+
+/** A folder whose path is so long. */
+function long(length: number): string {
+  let at = join(TMP, `long${seq++}`);
+  while (length - at.length > 200) at = join(at, "d".repeat(150));
+  at = join(at, "e".repeat(length - at.length - 1));
+  mkdirSync(at, { recursive: true });
+  return at;
+}
+
+test("a path that does not fit counts as a writer, it is not cut to another one", () => {
+  const root = long(512 - "/100/fd".length);
+  mkdirSync(join(root, "100/fd"), { recursive: true });
+  assert.equal(busy(root), "1");
+  const near = long(512 - "/100/fdinfo/13".length);
+  mkdirSync(join(near, "100/fd"), { recursive: true });
+  mkdirSync(join(near, "100/fdinfo"));
+  symlinkSync(onCard("cut.MP4"), join(near, "100/fd/13"));
+  writeFileSync(join(near, "100/fdinfo/1"), `flags:\t${RDONLY}\n`);
+  assert.equal(busy(near), "1");
+});

@@ -50,7 +50,7 @@ test("an own passphrase is what opens the page; neither the status nor the log t
 });
 
 test("with an empty passphrase, or settings that cannot be read, there is a new code as without one", async () => {
-  await start(await configured("passphrase=\n"));
+  for (const text of ["passphrase=\n", "other=1\n"]) assert.doesNotMatch((await start(await configured(text))).log(), /cannot read the settings/);
   const r = await configured("");
   rmSync(r.env.TG_CONFIG_FILE!);
   mkdirSync(r.env.TG_CONFIG_FILE!);
@@ -128,6 +128,8 @@ test("a press that cannot start says why on the page, in red, and leaves no swit
     const r = await rig(opts);
     const p = spawnSync(BIN, ["toggle"], { env: r.env });
     assert.equal(p.status, 1, value);
+    assert.ok(p.stderr.toString().includes(`airdrop: ${value}: `));
+    assert.ok(r.log().includes(`cannot start: ${value} (`), r.log());
     const s = r.status();
     assert.equal(s.tone, "red");
     assert.equal(s.value, value);
@@ -205,8 +207,19 @@ test("a run folder that cannot be used is said so, not taken for a running progr
   assert.match(none.stderr.toString(), /TG_RUN_DIR/);
 });
 
-test("an unknown command prints the usage", () => {
-  const p = spawnSync(BIN, ["frobnicate"]);
-  assert.equal(p.status, 2);
-  assert.match(p.stderr.toString(), /usage: airdrop \[toggle\|run\]/);
+test("an unknown command, or none, prints the usage", () => {
+  for (const args of [["frobnicate"], []]) {
+    const p = spawnSync(BIN, args);
+    assert.equal(p.status, 2);
+    assert.match(p.stderr.toString(), /usage: airdrop \[toggle\|run\]/);
+  }
+});
+
+test("whatever asks it to end, it switches itself off properly", async () => {
+  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) {
+    const r = await start(await rig());
+    r.child!.kill(signal);
+    assert.equal(await r.exit, 0, signal);
+    assert.ok(!existsSync(join(r.run, C.state_file)) && !existsSync(join(r.run, "status")), signal);
+  }
 });

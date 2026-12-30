@@ -44,6 +44,7 @@ test("a name is no markup, neither in the text nor in the link", () => {
 test("a card without files says so, and has no table", () => {
   assert.match(page(), /No recordings on the card\./);
   assert.doesNotMatch(page(), /<table>/);
+  assert.match(page([["a"]]), /<table>\n<tr>.*<\/tr>\n<\/table>\n/);
   assert.doesNotMatch(page([["a"]]), /No recordings/);
 });
 

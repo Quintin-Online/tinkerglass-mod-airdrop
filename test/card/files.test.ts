@@ -41,8 +41,9 @@ test("files in the folder and in folders below it are found with size and time, 
 
 test("files changed in the same second are in name order", () => {
   const d = folder();
-  for (const name of ["b.MP4", "c.MP4", "a.MP4"]) file(d, name);
-  assert.deepEqual(names(d), ["a.MP4", "b.MP4", "c.MP4"]);
+  const all = Array.from({ length: 40 }, (_, i) => `${String.fromCharCode(97 + (i * 7) % 26)}${i}.MP4`);
+  for (const name of all) file(d, name);
+  assert.deepEqual(names(d), all.sort());
 });
 
 test("more files than there is room for at first are all found", () => {

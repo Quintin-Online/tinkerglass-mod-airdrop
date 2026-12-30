@@ -16,6 +16,7 @@ const value = (text: string, key = "passphrase") => { writeFileSync(FILE, text);
 
 test("a setting is the rest of its line; another key that begins alike is another setting", () => {
   assert.equal(value("a=1\npassphrase_old=no\npassphrase=tiny whoop=1\nb=2\n"), "1 tiny whoop=1");
+  assert.equal(value("passphrasf=no\npassphrase=yes\n"), "1 yes", "one as long as it");
   assert.equal(value("passphrase=last line"), "1 last line");
   assert.equal(value("passphrase=\n"), "1 ");
 });

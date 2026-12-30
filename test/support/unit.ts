@@ -10,7 +10,7 @@ const SRC = resolve(HERE, "../../src");
 const SDK = resolve(HERE, "../../../../device/sdk");
 const GEN = resolve(HERE, "../../gen");
 const CFLAGS = ["-O1", "-Wall", "-Wextra", "-Werror", "-std=gnu11", "-DTG_HOST", "-I", SDK, "-I", GEN, "-I", SRC];
-const FAULTS = [join(HERE, "faults.c"), ...["sendfile", "readdir", "open", "poll", "sigaction"].map((f) => "-Wl,--wrap=" + f)];
+const FAULTS = [join(HERE, "faults.c"), ...["sendfile", "readdir", "open", "poll", "realloc", "sigaction"].map((f) => "-Wl,--wrap=" + f)];
 const units = () => globSync("**/*.c", { cwd: SRC }).sort().map((f) => join(SRC, f));
 
 /** The program itself, as the goggles run it but built for this machine (TG_ASAN=1: under ASan and UBSan). */

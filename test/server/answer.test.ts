@@ -21,6 +21,7 @@ before(() => {
   bin = buildDriver(TMP);
   put("a.MP4", TEN);
   put("empty.MP4", "");
+  put(`~${"n".repeat(196)}.MP4`, "x");
   put('100MEDIA/é "x".MP4', "x");
   for (const rel of ["../outside.txt", ".hidden.MP4", ".trash/x.MP4", "1/2/3/4/deep.MP4"]) put(rel, "not served");
   symlinkSync(join(TMP, "outside.txt"), join(CARD, "link.MP4"));
@@ -44,6 +45,7 @@ test("a file is sent as an attachment, with its length and when it was changed",
 
 test("a file's name in the header has only characters that are safe there", () => {
   assert.equal(ask("/f/100MEDIA/%C3%A9%20%22x%22.MP4").headers["content-disposition"], 'attachment; filename="__ _x_.MP4"');
+  assert.equal(ask(`/f/~${"n".repeat(196)}.MP4`).headers["content-disposition"], `attachment; filename="~${"n".repeat(126)}"`, "and is cut to its room");
 });
 
 test("an empty file is sent as one", () => {
@@ -111,7 +113,7 @@ test("nothing outside the served folder can be asked for, nor what is not listed
 });
 
 test("a card that cannot be read is said so", () => {
-  for (const a of [ask("/", { card: join(TMP, "none") }), ask("/f/a.MP4", { card: join(TMP, "none") }), ask("/", { faults: { FAULT_READDIR: CARD } })])
+  for (const a of [ask("/", { card: join(TMP, "none") }), ask("/f/a.MP4", { card: join(TMP, "none") }), ask("/", { faults: { FAULT_READDIR: CARD } }), ask("/", { faults: { FAULT_REALLOC_OVER: "1000" } })])
     assert.deepEqual([a.status, a.body], [500, "The card cannot be read\n"]);
 });
 

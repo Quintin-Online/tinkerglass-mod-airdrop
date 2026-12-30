@@ -30,6 +30,7 @@ test("a link fits when the server takes its path in a request, to the byte", () 
 test("percent escapes decode, in either letter case", () => {
   assert.equal(decode("100MEDIA/my%20clip%2b1.MP4"), "ok 100MEDIA/my clip+1.MP4");
   assert.equal(decode("a%2Bb"), "ok a+b");
+  assert.equal(decode("%6a%6A%6f%6F"), "ok jjoo", "the first and the last letter");
 });
 
 test("names that could leave the folder are refused", () => {
@@ -44,7 +45,7 @@ test("hidden names and folders more than the contract's levels down are refused,
 });
 
 test("an encoded slash, a backslash, control characters and broken escapes are refused", () => {
-  for (const bad of ["a%2fb", "a%5cb", "a\\b", "a%00b", "a%0ab", "a%7fb", "a%", "a%2", "a%zz"])
+  for (const bad of ["\\b", "%5cb", "%01b", "a%2fb", "a%5cb", "a\\b", "a%00b", "a%0ab", "a%7fb", "a%", "a%2", "a%zz"])
     assert.equal(decode(bad), "refused", JSON.stringify(bad));
 });
 
@@ -72,5 +73,7 @@ test("only regular files below the folder open; links, folders and missing names
   assert.equal(open("100MEDIA/none.MP4"), "refused");
   execFileSync("mkfifo", [join(root, "pipe.MP4")]);
   assert.equal(open("pipe.MP4"), "refused", "a pipe is refused, and opening it does not wait for a writer");
+  assert.equal(open("../outside/secret"), "refused", "the way out, however it got here");
+  assert.equal(open("x".repeat(256)), "refused");
   assert.equal(open("x".repeat(300)), "refused", "a part longer than a file name can be");
 });

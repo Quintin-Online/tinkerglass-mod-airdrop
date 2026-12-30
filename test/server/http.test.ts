@@ -20,6 +20,7 @@ test("a GET and a HEAD give the method and the path", () => {
   assert.equal(parse(req("GET / HTTP/1.1", "Host: 192.168.4.1:47820")), "ok GET|/||");
   assert.equal(parse(req("HEAD /f/100MEDIA/a.MP4 HTTP/1.1", "Host: x")), "ok HEAD|/f/100MEDIA/a.MP4||");
   assert.equal(parse(req("GET /f/a.MP4 HTTP/1.0")), "ok GET|/f/a.MP4||");
+  assert.equal(parse(req("GET /f/a.MP4 HTTP/1.9")), "ok GET|/f/a.MP4||");
 });
 
 test("the code comes from the query, which is not part of the path", () => {
@@ -37,6 +38,8 @@ test("a passphrase as long as a setting can be is taken as it was typed", () => 
 test("header names match in any letter case, and the Range value is kept", () => {
   assert.equal(parse(req("GET /f/a HTTP/1.1", "RANGE:  bytes=5-9 ")), "ok GET|/f/a||bytes=5-9");
   assert.equal(parse(req("GET /f/a HTTP/1.1", "range:bytes=5-")), "ok GET|/f/a||bytes=5-");
+  assert.equal(parse(req("GET /f/a HTTP/1.1", "Range: \\tbytes=5-9 \\t")), "ok GET|/f/a||bytes=5-9");
+  assert.equal(parse(req("GET /f/a HTTP/1.1", "X-Foo: bytes=5-9", "X-Header: no")), "ok GET|/f/a||", "names as long as these are others");
 });
 
 test("If-Range is kept, and one that is too long stays a condition that nothing meets", () => {
@@ -46,6 +49,8 @@ test("If-Range is kept, and one that is too long stays a condition that nothing 
 
 test("bare newlines end the header block too", () => {
   assert.equal(parse("GET / HTTP/1.1\\nHost: x\\n\\n"), "ok GET|/||");
+  assert.equal(parse("GET / HTTP/1.1\\nRange: bytes=5-9\\n\\n"), "ok GET|/||bytes=5-9", "the last line is whole");
+  assert.equal(parse("\\n\\n"), "-400", "also one that is empty");
 });
 
 test("an unfinished header block asks for more, until the limit", () => {
@@ -55,10 +60,11 @@ test("an unfinished header block asks for more, until the limit", () => {
 });
 
 test("other methods are refused as such; anything else is a bad request", () => {
-  for (const m of ["POST", "PUT", "DELETE", "OPTIONS", "PATCH"]) assert.equal(parse(req(`${m} / HTTP/1.1`)), "-405", m);
-  for (const bad of ["GET", "GET /", "GET / FTP/1.1", "GET x HTTP/1.1", "GET  / HTTP/1.1", " GET / HTTP/1.1", "get / HTTP/1.1"])
+  for (const m of ["AZ", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"]) assert.equal(parse(req(`${m} / HTTP/1.1`)), "-405", m);
+  for (const bad of ["GET / HTTPS/11", "GET", "GET /", "GET / FTP/1.1", "GET x HTTP/1.1", "GET  / HTTP/1.1", " GET / HTTP/1.1", "get / HTTP/1.1"])
     assert.equal(parse(req(bad)), "-400", JSON.stringify(bad));
-  assert.equal(parse(req(`GET /${"a".repeat(1100)} HTTP/1.1`), 4096), "-400", "a target longer than the path buffer");
+  const target = (length: number) => parse(req(`GET /${"a".repeat(length - 1)} HTTP/1.1`), 4096);
+  assert.deepEqual([target(1023), target(1024), target(1101)], [`ok GET|/${"a".repeat(1022)}||`, "-400", "-400"], "a target longer than the path buffer");
 });
 
 test("an over-long code or range value is dropped, not cut into something else", () => {
@@ -71,6 +77,8 @@ test("a range inside the file is honoured", () => {
   assert.equal(range("bytes=2-5", 10), "1 2 5");
   assert.equal(range("bytes=5-", 10), "1 5 9");
   assert.equal(range("bytes=5-99", 10), "1 5 9");          // the end is cut to the file
+  assert.equal(range("bytes=0-10", 10), "1 0 9");
+  assert.equal(range("bytes=0-18446744073709551615", 10), "1 0 9", "the largest number there is");
   assert.equal(range("bytes=-3", 10), "1 7 9");            // the last three bytes
   assert.equal(range("bytes=-99", 10), "1 0 9");
   assert.equal(range("bytes=4294967296-", "8589934592"), "1 4294967296 8589934591");   // past 4 GiB

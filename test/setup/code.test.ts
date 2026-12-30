@@ -45,6 +45,7 @@ test("the typed code matches whatever its letter case, hyphens and spaces", () =
   assert.ok(matches("ABCDEFGH", "abcd-efgh"));
   assert.ok(matches("ABCDEFGH", " ABCD EFGH "));
   assert.ok(matches("AB23EFGH", "ab23-efgh"));
+  assert.ok(matches("ZYXW9876", "zyxw9876"), "the last letter and digit too");
   assert.ok(matches("ABCDEFGH", "ABCD+EFGH"), "a browser's form sends a typed space as +");
 });
 
@@ -59,6 +60,7 @@ test("the code is shown in groups of four", () => {
   assert.equal(show("ABCDEFGH"), "ABCD-EFGH");
   assert.equal(show("ABCDEFGHJKLM"), "ABCD-EFGH-JKLM");
   assert.equal(show("ABCDEF"), "ABCD-EF");
+  assert.equal(show("ABCDEFGH", 5), "ABCD");
   assert.equal(show("ABCDEFGH", 6), "ABCD-");       // cut to the buffer, still terminated
 });
 
@@ -66,6 +68,7 @@ test("an own passphrase is a code of its letters and digits, whatever its letter
   const own = (text: string, cap = 41, min = 8) => ask(bin, ["code_own", text, String(cap), String(min)])[0];
   assert.equal(own("Tiny whoop-2026"), "ok TINYWHOOP2026");
   assert.equal(own("ioIO0011"), "ok IOIO0011");
+  assert.equal(own("zebraZ99"), "ok ZEBRAZ99");
   assert.ok(matches("TINYWHOOP2026", "tiny Whoop 2026"));
   assert.equal(own("a b-c d-e f g"), "refused", "seven letters");
   assert.equal(own("a".repeat(40)), "ok " + "A".repeat(40));

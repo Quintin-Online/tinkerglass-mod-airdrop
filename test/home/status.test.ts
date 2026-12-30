@@ -41,3 +41,9 @@ test("a status that cannot be written is told in the log", () => {
   askWith(bin, {}, ["log", run, "0", ""], ["status_failed", run, "a", "b"]);
   assert.match(readFileSync(join(run, "airdrop.log"), "utf8"), /cannot write .*status/);
 });
+
+test("a status that is written is not told as one that was not", () => {
+  const run = folder();
+  askWith(bin, {}, ["log", run, "0", ""], ["status_failed", run, "a", "b"]);
+  assert.doesNotMatch(readFileSync(join(run, "airdrop.log"), "utf8"), /cannot write/);
+});

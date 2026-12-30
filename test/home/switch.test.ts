@@ -32,6 +32,7 @@ test("another program that runs is found by its pid and start time, itself and o
   assert.equal(other(`pid=${pid}\nstart=${start}\n`), String(pid));
   assert.equal(other(`pid=${pid}\nstart=${start + 1}\n`), "0", "the pid was given to another program");
   assert.equal(other("pid=1\nstart=1\n"), "0");
+  assert.equal(other(`pid=1\nstart=${readFileSync("/proc/1/stat", "utf8").split(") ").at(-1)!.split(" ")[19]}\n`), "0", "never the system's own first one");
   assert.equal(other(""), "0");
   assert.equal(other(), "0");
   const run = folder();
