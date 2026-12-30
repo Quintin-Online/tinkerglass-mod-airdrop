@@ -30,7 +30,7 @@
     "request_max": 2048,
     "$path_max": "a longer path in a request is refused, and the page offers no such link",
     "path_max": 1024,
-    "$idle_ms": "a client that sends or takes nothing for this long is dropped",
+    "$idle_ms": "a client whose request is not whole after this long, or that takes nothing of its answer for so long, is dropped",
     "idle_ms": 15000,
     "$poll_ms": "how often the link, the card and writers on the card are checked again",
     "poll_ms": 1000,

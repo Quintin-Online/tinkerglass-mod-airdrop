@@ -3,7 +3,9 @@
 A [tinkerglass](https://github.com/tinkerglass-org/tinkerglass) mod for DJI Goggles 3: download the
 SD card's recordings over Wi-Fi, without taking the card out.
 
-**Status: beta.** Listing and downloading work on goggles; stopping for a recording is host-tested only (see
+![AirDrop's page in the goggles' menu: it is switched on, and shows the code and the address to open in a browser](docs/screenshots/menu.png)
+
+**Status: stable.** Listing, downloading and resuming work on goggles; stopping for a recording is host-tested only (see
 [What is and is not validated](#what-is-and-is-not-validated)).
 
 ## Using it
@@ -92,7 +94,7 @@ Use a network you trust (the Network mod's hotspot with your own password, not i
 | That DJI's recorder shows up as a writer. If it writes through a view of the card that is a filesystem of its own (Android's sdcardfs or FUSE), the check would not see it | **not yet validated on hardware** |
 | Whether DJI's 30-second background recording keeps a file on the card open all the time (downloads would then stay paused while it is on) | **not known** |
 | That a download faster than the card can be read still lets the every-second look happen on time | host-tested with a slowed card; **not yet validated on hardware** |
-| Resuming a cut download in a browser | **not yet tried** |
+| Resuming a cut download in a browser, on goggles | yes, in Chrome on a Mac |
 
 ## Developing
 
@@ -105,26 +107,22 @@ git clone https://github.com/Quintin-Online/tinkerglass-mod-airdrop tinkerglass/
 cd tinkerglass && pnpm install
 pnpm tg dev build --only=airdrop     # compile for the goggles; regenerates gen/ from contract.json
 export NODE_OPTIONS="--import $PWD/node_modules/tsx/dist/loader.mjs"   # only where node cannot run TypeScript itself
-node --test mods-external/airdrop/test/*.test.ts            # host tests (Linux, a C compiler)
-TG_ASAN=1 node --test mods-external/airdrop/test/*.test.ts  # the same under ASan and UBSan
+node --test "mods-external/airdrop/test/**/*.test.ts"            # host tests (Linux, a C compiler)
+TG_ASAN=1 node --test "mods-external/airdrop/test/**/*.test.ts"  # the same under ASan and UBSan
 ```
 
 | Source | |
 |---|---|
-| `src/main.c` | the switch: start, stop, state file, status |
-| `src/log.c` | the log and its rotation |
-| `src/serve.c` | the server: clients, sending, the periodic look at link, card and writers |
-| `src/answer.c` | what a request gets: the code form, the page, a download or a refusal |
-| `src/http.c` | one request, one byte range |
-| `src/path.c` | the card's folder, which names are served, and from a requested name to an open file |
-| `src/list.c` | the page of recordings |
-| `src/code.c` | the access code or passphrase |
-| `src/config.c` | reads the mod's settings |
-| `src/busy.c` | whether anything writes to the card |
-| `src/link.c` | whether Network's link is up, and its address |
+| `src/main.c` | starts and stops: checks the link and the card, chooses the code, serves |
+| `src/log.c`, `src/lines.h` | the log and its rotation; a line `key=value` |
+| `src/setup/` | `places`: where things are on the goggles; `config`: the mod's settings; `code`: the access code or passphrase |
+| `src/home/` | `status`: what Home and the mod's page show; `switch`: the state file, and one program at a time |
+| `src/server/` | `serve`: the clients, and the periodic look at link, card and writers; `client`: one browser's connection; `http`: one request, one byte range; `answer`: what a request gets; `link`: whether Network's link is up, and its address |
+| `src/card/` | `files`: the recordings there are; `path`: which names are served, and from a requested name to an open file; `busy`: whether anything writes to the card |
+| `src/page/` | `page`: the code form and the list of recordings; `text`: names as text and as links; `style.h`: how the pages look |
 | `web/Panel.svelte` | the mod's page in the web app: the passphrase and the instructions |
 | `web/passphrase.ts` | checks, saves and reads the passphrase for that page |
-| `src/page.h` | what the pages and answers share |
+| `test/` | the tests, in the same folders; `support/rig.ts` runs the whole program on a fake goggles tree |
 | `contract.json` | the mod's own values (port, paths, limits); `gen/` is generated from it |
 
 ## License
