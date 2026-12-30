@@ -1,6 +1,7 @@
-# 0.3.1
+# 1.0.0
 
 - No longer beta.
+- A picture of the menu for the marketplace and the README.
 - A long passphrase opens the page also when it is typed with its spaces and hyphens.
 - With a card that has no recordings yet the goggles say "No recordings", no longer "No SD card".
 - The source files are smaller and in folders of their own, and each has its own tests.

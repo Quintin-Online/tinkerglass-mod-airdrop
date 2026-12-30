@@ -1,6 +1,6 @@
 // The manifest and the mod's own contract: what the platform reads to build, list and start AirDrop.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -23,9 +23,15 @@ test("the manifest is a valid schema 3 mod with the ID airdrop", () => {
 test("the changelog begins with the manifest's version, and the README states its maturity", () => {
   const m = read("mod.json");
   const text = (name: string) => readFileSync(resolve(HERE, "..", name), "utf8");
-  assert.equal(m.version, "0.3.1");
+  assert.equal(m.version, "1.0.0");
   assert.equal(text("CHANGELOG.md").split("\n")[0], "# " + m.version);
   assert.ok(text("README.md").includes("**Status: " + m.maturity + "."));
+});
+
+test("the marketplace has a picture for its card, which the README shows too", () => {
+  const [picture] = read("mod.json").images ?? [];
+  assert.ok(picture && existsSync(resolve(HERE, "..", picture)), `${picture}`);
+  assert.ok(readFileSync(resolve(HERE, "../README.md"), "utf8").includes(`](${picture})`));
 });
 
 test("it is one program behind a switch, with nothing inside the stock UI", () => {
